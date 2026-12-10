@@ -168,7 +168,7 @@ cargo test --locked --manifest-path rust-dashboard/Cargo.toml
 
 | Team member | Contribution area |
 | --- | --- |
-| **Mohammad Zaid Khan** | Middleware and system integration, including prompt inspection, policy decisions, and the connections between the detector, agent adapters, and review workflow. |
+| **Mohammed Zayid Khan** | Middleware and system integration, including prompt inspection, policy decisions, and the connections between the detector, agent adapters, and review workflow. |
 | Jeevan Narayan N | Windows application, installer, and native dashboard for inspecting and reviewing events. |
 | Lakshya S | Neural network training and machine-learning experiments for the prompt classifier. |
 
