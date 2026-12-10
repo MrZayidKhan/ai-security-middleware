@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 230" width="1000" height="230" role="img" aria-labelledby="title desc">
+  <title id="title">AI Security Middleware</title>
+  <desc id="desc">Prompt Security Middleware. A pulse connects three labeled points.</desc>
+  <style>
+    .pulse { offset-path: path('M 704 58 L 810 120 L 916 58'); animation: travel 4s ease-in-out infinite alternate; }
+    @keyframes travel { from { offset-distance: 0%; } to { offset-distance: 100%; } }
+    @media (prefers-reduced-motion: reduce) { .pulse { animation: none; } }
+  </style>
+  <rect width="1000" height="230" rx="20" fill="#19142D"/>
+  <path d="M48 49h74" stroke="#BCA5FF" stroke-width="4" stroke-linecap="round"/>
+  <text x="48" y="113" fill="#FFF" font-family="system-ui,sans-serif" font-size="47" font-weight="750">AI Security Middleware</text>
+  <text x="50" y="155" fill="#BCA5FF" font-family="system-ui,sans-serif" font-size="21">Prompt Security Middleware</text>
+  <path d="M704 58l106 62 106-62" fill="none" stroke="#BCA5FF" stroke-opacity=".45" stroke-width="2"/>
+  <circle cx="704" cy="58" r="8" fill="#19142D" stroke="#BCA5FF" stroke-width="2"/>
+  <text x="704" y="95" fill="#FFF" font-family="system-ui,sans-serif" font-size="13" text-anchor="middle">Inspect</text>
+  <circle cx="810" cy="120" r="8" fill="#19142D" stroke="#BCA5FF" stroke-width="2"/>
+  <text x="810" y="157" fill="#FFF" font-family="system-ui,sans-serif" font-size="13" text-anchor="middle">Decide</text>
+  <circle cx="916" cy="58" r="8" fill="#19142D" stroke="#BCA5FF" stroke-width="2"/>
+  <text x="916" y="95" fill="#FFF" font-family="system-ui,sans-serif" font-size="13" text-anchor="middle">Audit</text>
+  <circle class="pulse" r="5" fill="#BCA5FF"/>
+</svg>
