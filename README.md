@@ -1,3 +1,5 @@
+![AI Security Middleware animated project header](docs/assets/readme-header.svg)
+
 # Prompt Security Middleware
 
 **Experimental · English text · Windows x64**
@@ -161,6 +163,14 @@ cargo test --locked --manifest-path rust-dashboard/Cargo.toml
 - [Scope](docs/PROJECT_SCOPE.md), [roadmap](docs/IMPLEMENTATION_ROADMAP.md), and [tracker](docs/PROJECT_TRACKER.md) distinguish implemented features, verified checkpoints, and open work.
 - [Windows setup](docs/STANDALONE_SETUP.md), [native hook setup](docs/AGENT_HOOKS.md), and [manual testing](docs/MANUAL_TESTING.md) cover setup and live checks.
 - [Evaluation summary](docs/PROMPT_INJECTION_EVALUATION.md) links the current offline report and earlier model experiments.
+
+## Project team
+
+| Team member | Contribution area |
+| --- | --- |
+| **Mohammad Zaid Khan** | Middleware and system integration, including prompt inspection, policy decisions, and the connections between the detector, agent adapters, and review workflow. |
+| Jeevan Narayan N | Windows application, installer, and native dashboard for inspecting and reviewing events. |
+| Lakshya S | Neural network training and machine-learning experiments for the prompt classifier. |
 
 ## Contribution and branch policy
 
