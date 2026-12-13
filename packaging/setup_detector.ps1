@@ -33,7 +33,22 @@ try {
     }
     $model = Join-Path $PSScriptRoot 'model'
     $wheels = Join-Path $PSScriptRoot 'wheels'
-    foreach ($file in 'model_quantized.onnx', 'tokenizer.json', 'config.json', 'advisory_profile.json') {
+    $profilePath = Join-Path $model 'advisory_profile.json'
+    if (-not (Test-Path -LiteralPath $profilePath -PathType Leaf)) {
+        throw 'Missing detector profile. Extract the entire setup ZIP before running Setup.cmd.'
+    }
+    $profile = Get-Content -LiteralPath $profilePath -Raw | ConvertFrom-Json
+    $modelFiles = @('advisory_profile.json')
+    if ($profile.variant -eq 'ensemble') {
+        foreach ($member in @('small', 'base')) {
+            foreach ($asset in @('model_quantized.onnx', 'tokenizer.json', 'config.json')) {
+                $modelFiles += "$member/$asset"
+            }
+        }
+    } else {
+        $modelFiles += @('model_quantized.onnx', 'tokenizer.json', 'config.json')
+    }
+    foreach ($file in $modelFiles) {
         if (-not (Test-Path -LiteralPath (Join-Path $model $file) -PathType Leaf)) {
             throw "Missing model file $file. Extract the entire setup ZIP before running Setup.cmd."
         }
@@ -134,3 +149,4 @@ try {
     Write-Host "Setup failed: $($_.Exception.Message)" -ForegroundColor Red
     exit 1
 }
+
