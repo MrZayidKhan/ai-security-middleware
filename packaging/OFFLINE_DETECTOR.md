@@ -1,3 +1,11 @@
+# Current detector package
+
+New release packages contain the pinned Horizon Small/Base neural ensemble
+and local rules. Both models are bundled; there is no Qwen download or cloud
+classifier requirement. The native app's Gmail dialog configures only policy
+hooks; Gmail sign-in remains in the agent. See the bundled current Gmail and
+accuracy guides. Earlier single-model setup notes below are historical.
+
 # Offline detector bundle for Windows
 
 The bundle contains the Python package, its installation wheels, and the pinned

@@ -2,9 +2,34 @@
 
 ## Current progress
 
+2026-12-13 verification: 213 Python tests and 4 Rust tests pass. The new
+Windows x64 installer embeds the ensemble, runtime, launcher and updated
+dashboard; payload checksum verification and exact short/long sanitizer
+checks pass. Five Gmail hook fixtures also pass with the bundled real neural
+models, including fresh write approval. No live inbox access or email send
+has been performed. Current local download:
+`dist/current-windows/Prompt-Security-Windows-x64.zip`.
+
+Cleanup removed obsolete portable/GUI builds, old long-text build outputs,
+failed neural experiment output, unused ProtectAI artifacts and old test
+caches. Rebuild inputs and reproducible evaluation evidence are retained.
+
+The [accuracy-target experiment](ACCURACY_TARGET.md) evaluates a pinned base
+candidate and the full policy. Development-calibrated base pipeline regression
+accuracy is 91.83% with 97.06% precision. A subsequent development-selected
+small/base ensemble improves full-policy accuracy to 92.93%, precision 96.45%,
+recall 92.50%, and F1 94.43%. Its classifier-only accuracy is 93.04%.
+Exhaustive fixed-score AND/OR threshold auditing covers 6,555,820 threshold
+pairs and proves a 93.59% diagnostic ceiling for that family; this is not a
+global model limit. New Windows packages now select the ensemble by default.
+The new public English claim check scored 96.53% for Rules + small on 144
+examples. Neither finding establishes 95% on the established corpus.
+
 | Workstream | State | Evidence |
 | --- | --- | --- |
 | Offline Rules + Horizon | Implemented and measured | [Saved report](offline_detector_evaluation.json): 1,811 English cases, 84.32% accuracy, 95.50% precision, 79.56% recall, 86.80% F1. |
+| Long English drafts | Launcher built and worker verified locally | The real worker sanitized a draft over 22,000 characters and returned the exact clean text. The expanded-limit regression run matched all 1,811 prior decisions. Live Antigravity delivery remains open. |
+| Detector tuning | Calibration completed; release threshold retained | The neural candidate reached 42.47% indirect validation F1. Horizon threshold 0.20 caught 913/1,054 InjecAgent cases versus 814 at 0.50, but flagged 37/200 clean BIPIA contexts versus 24. These are detector-only regression results. |
 | ACP chat | Implemented and locally tested | Original session ID retained on pass, sanitize, and reviewed release. Windows stdio bridge exercised real Horizon with a simulated agent. |
 | Rust dashboard review | Implemented and adapter-tested | Shows original prompt, rule matches, and cleaned text when available. Queues edited drafts for a waiting ACP turn. |
 | Windows distribution | Locally verified | Fresh extraction, workspace-free ACP choice, offline dependency installation, audit initialization, and no workspace hook registration. Native workspace setup remains an option. |
@@ -12,6 +37,18 @@
 | Antigravity native composer | Experimental | Tries the editor's Select All action when accessibility selection fails and verifies the draft before sending. Live interception and delivery remain open. |
 | Live editor acceptance | Open | A signed-in Antigravity or Codex ACP conversation in Zed has not been verified. |
 | Third-party tool-call authorization | Next implementation phase | Controlled prototype exists. Pre-execution enforcement in supported third-party surfaces remains open. |
+| Gmail through Antigravity | Official CLI/MCP adapters and native configuration dialog implemented | Agent owns authentication. Configured writes require fresh approval; supported post-tool hooks pass, sanitize or withhold returned text. Dashboard includes mail decisions. Local CLI 1.5.14 needs updating; live self-email acceptance remains open. Direct API prototype removed. |
+
+## Windows branch verification
+
+The local review passed 179 Python tests, three Rust audit tests, five
+Antigravity panel tests, and the Protected Send launcher self-test. The
+release dashboard also read an audit event written by the Python inspector.
+Live native-composer delivery in a signed-in Antigravity session and real
+Gmail action authorization remain open.
+
+The launcher applies its timeout to the complete worker exchange and stops
+a failed worker so the next inspection can start a fresh process.
 
 The focused checkpoint had 23 passing Python tests and 2 passing Rust tests.
 See [Testing Plan](TESTING.md) for how to reproduce that checkpoint and

@@ -16,6 +16,24 @@ uninstaller = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(uninstaller)
 
 
+def test_uninstall_removes_both_ensemble_members(tmp_path, monkeypatch):
+    bundle = tmp_path.resolve() / 'bundle'
+    bundle.mkdir()
+    monkeypatch.setattr(uninstaller, 'ROOT', bundle)
+    monkeypatch.setattr(uninstaller, 'REGISTRY', bundle / 'installed-workspaces.json')
+    monkeypatch.setattr('builtins.input', lambda _: 'UNINSTALL')
+    (bundle / 'installed-workspaces.json').write_text('[]')
+    (bundle / 'model').mkdir()
+    (bundle / 'model/advisory_profile.json').write_text('{}')
+    for variant in ('small', 'base'):
+        member = bundle / 'model' / variant
+        member.mkdir()
+        for name in uninstaller.MODEL_FILES:
+            (member / name).touch()
+    uninstaller.uninstall()
+    assert not (bundle / 'model').exists()
+
+
 @pytest.mark.parametrize("agent", ["codex", "antigravity"])
 def test_uninstall_disconnects_owned_hook_and_retains_audit(tmp_path, monkeypatch, agent):
     tmp_path = tmp_path.resolve()

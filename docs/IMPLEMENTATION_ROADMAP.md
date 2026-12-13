@@ -2,6 +2,13 @@
 
 ## Current position
 
+New Windows packages now use the development-selected Small/Base ensemble.
+The full rules-plus-ensemble regression measures 92.93% accuracy and 96.45%
+precision across 1,811 English cases. The 95% target remains open. The GUI
+includes Gmail hook configuration; official Gmail CLI and explicit MCP routes
+have action gating and supported returned-text replacement. Live self-email
+acceptance requires a supported Antigravity host and is still open.
+
 The Windows x64 bundle contains local Rules + Horizon screening, native
 workspace hooks, protected ACP editor chat, a one-shot CLI launcher, the
 sanitizer API, Rust review dashboard, and uninstall. ACP setup needs no
@@ -13,14 +20,15 @@ workspace path. The editor supplies the workspace at runtime.
 | Persistent protected editor chat | Implemented and tested through the Windows stdio bridge with real Horizon and a simulated ACP agent. Accepted and sanitized prompts retain their original session ID. |
 | Dashboard-reviewed release | Implemented and tested in the adapter. Edited drafts are rechecked before forwarding. Canceled, expired, and still-flagged drafts cannot be sent. |
 | Protected Send for Antigravity | Windows x64 GUI installer and bundled sanitizer verified locally. Live overlay and native-composer interception and delivery still need acceptance testing. |
+| Long English drafts | Windows launcher and worker support up to 256,000 UTF-16 code units in the Windows interface. Real Horizon removed a trailing instruction and preserved the exact 22,099-character clean draft. Live delivery and labeled long-text accuracy remain open. |
 | Live Antigravity and Codex ACP acceptance | Pending. Verify sign-in, pass, clean-and-send, hold, review, cancel, and follow-up in a live editor thread for each agent. |
-| Tool-call authorization | Next implementation phase. Add pre-execution enforcement only where the integration exposes a supported permission or tool boundary. Measure it separately from prompt classification. |
+| Tool-call authorization | Gmail action and returned-content hooks implemented and locally tested; live host verification remains. Agent owns authorization and execution. Other action boundaries remain future work. |
 | Additional coverage and validation | Pending. Expand indirect-content checks and audit retention controls. Evaluate fresh independent English data, then revisit other OS and language targets. |
 
 The [project tracker](PROJECT_TRACKER.md) records current evidence. The
 [saved regression report](offline_detector_evaluation.json) reports 84.32%
 accuracy and 95.50% precision for Rules + Horizon. The 90% overall accuracy
-goal remains open.
+goal was superseded by the current 95% goal. These are historical baseline measurements.
 
 ## Historical delivery sequence
 

@@ -21,3 +21,14 @@ def test_audit_log_stores_and_returns_event_metadata(tmp_path: Path) -> None:
     recent = audit_log.recent()
     assert recent[0] == event
     assert "content" not in recent[0].details
+
+
+def test_audit_operations_release_database_file_immediately(tmp_path):
+    from security_middleware.audit_log import AuditLog, initialize_audit_database
+    database = tmp_path / 'mail.db'
+    initialize_audit_database(database)
+    audit = AuditLog(database)
+    audit.record('mail_action_policy', 'Approval required', {}, decision='FORCE_ASK')
+    assert audit.recent()[0].decision == 'FORCE_ASK'
+    database.unlink()  # Windows rejects this if a SQLite handle is still open.
+    assert not database.exists()

@@ -1,5 +1,10 @@
 # Protected Send Windows overlay
 
+New packages use the local 20% Horizon Small / 80% Base neural ensemble with
+rules for removals and policy blocks. The tray's **Gmail protection...** dialog
+configures agent-owned Gmail hooks and can disconnect them independently.
+See [Gmail setup and limits](../docs/GMAIL_INTEGRATION.md).
+
 This prototype covers the existing Antigravity message area with a small
 Windows overlay. The agent's conversation remains the only chat. The overlay
 follows a verified Antigravity window and keeps the draft local until the
@@ -54,6 +59,15 @@ runtime, and dashboard. The Antigravity app is supplied by its vendor. The
 overlay uses Windows' built-in .NET Framework, with no separately installed
 Python, editor, or agent CLI required. Current packaging targets Windows
 10/11 x64; Windows ARM64 and other agents are outside this prototype.
+
+## Long drafts
+
+Protected Send accepts up to 256,000 UTF-16 code units. An oversized overlay
+draft stays in the text box and submission is refused with a size-limit notice.
+Native composer reads
+check for oversize drafts before delivery. The worker scans overlapping text
+and token windows. The launcher stops delivery if inspection fails or times
+out. Long requests have a 180-second response timeout.
 
 ## Verification
 

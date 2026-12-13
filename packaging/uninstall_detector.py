@@ -143,6 +143,10 @@ def uninstall():
     venv = owned_child(ROOT, ".venv")
     files = [owned_child(ROOT, name) for name in BUNDLE_FILES]
     files.extend(owned_child(model, name) for name in MODEL_FILES)
+    member_directories = [owned_child(model, variant) for variant in ('small', 'base')]
+    for member in member_directories:
+        if member.is_dir():
+            files.extend(owned_child(member, name) for name in MODEL_FILES)
     files.extend(owned_child(wheels, path.name) for path in wheels.glob("*.whl"))
     files.extend(owned_child(panel, name) for name in (
         "plugin.json", "protected-send.html", "README.md", "mcp_config.json.example", "mcp_config.json",
@@ -158,7 +162,7 @@ def uninstall():
         shutil.rmtree(venv)
     for path in files:
         path.unlink(missing_ok=True)
-    for directory in (model, wheels, panel):
+    for directory in (*member_directories, model, wheels, panel):
         if directory.is_dir() and not any(directory.iterdir()):
             directory.rmdir()
     registry.unlink()

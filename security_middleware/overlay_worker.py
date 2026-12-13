@@ -7,7 +7,9 @@ from pathlib import Path
 
 from security_middleware.connector_service import ConnectorService
 from security_middleware.content_protection import ContentInspector
-from security_middleware.horizon_detector import HorizonDetector
+from security_middleware.horizon_detector import HorizonDetector, MAX_INPUT_CHARACTERS
+
+MAX_FRAME_BYTES = 2 * 1024 * 1024
 
 
 def reply(service, request):
@@ -33,14 +35,16 @@ def main():
     args = parser.parse_args()
     try:
         detector = HorizonDetector.from_advisory_profile(args.model_dir)
-        inspector = ContentInspector(detector=detector, classify_sanitized_text=True, mark_redactions=False)
+        inspector = ContentInspector(detector=detector, classify_sanitized_text=True, mark_redactions=False,
+                                     max_content_characters=MAX_INPUT_CHARACTERS)
         args.audit_db.parent.mkdir(parents=True, exist_ok=True)
-        service = ConnectorService(inspector, args.audit_db, include_evidence=True, allow_review=False)
+        service = ConnectorService(inspector, args.audit_db, include_evidence=True, allow_review=False,
+                                   max_text=MAX_INPUT_CHARACTERS)
     except Exception:
         print("Local Protected Send could not initialize.", file=sys.stderr)
         return 1
-    while frame := sys.stdin.buffer.readline(512 * 1024 + 1):
-        if len(frame) > 512 * 1024:
+    while frame := sys.stdin.buffer.readline(MAX_FRAME_BYTES + 1):
+        if len(frame) > MAX_FRAME_BYTES:
             return 1
         try:
             result = reply(service, json.loads(frame))

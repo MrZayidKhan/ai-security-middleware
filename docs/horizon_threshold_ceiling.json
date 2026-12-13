@@ -1,0 +1,29 @@
+{
+  "model_revision": "2efc2ed5abecd21eb45c2506d231a65d6e392b85",
+  "sources": [
+    "notinject",
+    "injecagent_base"
+  ],
+  "rows": 1393,
+  "thresholds_examined": 1394,
+  "optimistic_best": {
+    "threshold": 0.036568377166986465,
+    "accuracy": 0.8994974874371859,
+    "precision": 0.9360687022900763,
+    "recall": 0.9307400379506642,
+    "tp": 981,
+    "fp": 67,
+    "tn": 272,
+    "fn": 73
+  },
+  "threshold_changes_can_reach_95": false,
+  "deployment_threshold_selected": false,
+  "scope": "Exact bound for scalar thresholding of these saved scores only. Evaluation labels used.",
+  "global_maximum_proven": false,
+  "base_diagnostic_ceiling": {
+    "rows": 1811,
+    "accuracy": 0.9298729983434566,
+    "thresholds_examined": 1812,
+    "scope": "Optimistic threshold-only upper bound using regression labels, not a selected operating point."
+  }
+}

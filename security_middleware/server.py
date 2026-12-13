@@ -55,7 +55,7 @@ def main(*, default_db: Path | None = None) -> None:
         app = create_app(
             inspector=ContentInspector(detector=detector, classify_sanitized_text=True),
             audit=audit,
-            detector_label="rules+horizon-small-offline",
+            detector_label="rules+" + getattr(detector, '_name', 'offline-neural'),
             sanitize_only=True,
         )
     elif args.detector == "english-verifier" or args.demo:

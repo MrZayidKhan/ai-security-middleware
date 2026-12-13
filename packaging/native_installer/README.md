@@ -22,6 +22,11 @@ Agent applications handle their own installation, login, and connectivity.
 
 ## Build on Windows
 
+Use `models/pretrained/horizon-ensemble`, containing `small/`, `base/` and the
+fixed ensemble profile. Release packaging requires this profile, authenticates
+both models and excludes score caches. The tray includes Gmail configuration;
+Antigravity owns its Gmail plugin and account login.
+
 Use an x64 CPython 3.14 build environment with pip. The packager requires:
 
 - A newly built project wheel containing `security_middleware.overlay_worker`.
@@ -43,14 +48,15 @@ From the repository root:
     .\.venv\Scripts\python.exe packaging/native_installer/build_installer.py stage-runtime --python-archive PATH_TO_PYTHON_ZIP --wheelhouse PATH_TO_WHEELS --project-wheel PATH_TO_PROJECT_WHEEL --vc-runtime-dir PATH_TO_X64_CRT --output dist/installer-build-inputs/runtime
 
     .\native-overlay\build.ps1 -OutputDirectory dist/installer-build-inputs/launcher
-    .\.venv\Scripts\python.exe packaging/native_installer/build_installer.py build --launcher-dir dist/installer-build-inputs/launcher --runtime-dir dist/installer-build-inputs/runtime --model-dir models/pretrained/horizon-small --dashboard PATH_TO_DASHBOARD_EXE --output dist/protected-send-current/Protected-Send-Setup-Windows-x64.exe
+    .\.venv\Scripts\python.exe packaging/native_installer/build_installer.py build --launcher-dir dist/installer-build-inputs/launcher --runtime-dir dist/installer-build-inputs/runtime --model-dir models/pretrained/horizon-ensemble --dashboard PATH_TO_DASHBOARD_EXE --output dist/protected-send-current/Protected-Send-Setup-Windows-x64.exe
 
 Use a new runtime and installer output path for each rebuild. After verifying
 the replacement, keep the current installer, the offline rebuild inputs, and
 the all-in-one ZIP if needed. Generated files in `dist` stay local.
 
 The build runs offline model inference with the bundled interpreter, checks
-that the sanitizer returns the exact cleaned support-ticket text, and verifies
+that the sanitizer returns the exact cleaned support-ticket text and preserves
+the full clean remainder of a draft over 22,000 characters, and verifies
 each embedded file against its SHA-256 using the built installer. Use the
 [demo prompts](../../docs/PROMPT_SECURITY_DEMO.txt) for live acceptance. The
 installer's `--verify-payload` mode runs that check without opening the wizard,

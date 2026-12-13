@@ -1,10 +1,17 @@
 # Prompt Security Middleware
 
+The latest [English accuracy experiments](docs/ACCURACY_TARGET.md) measured
+92.93% accuracy and 96.45% precision for Rules + a development-selected ensemble
+of pinned Horizon small/base models on the established 1,811 cases. The
+ensemble classifier alone scored 93.04%. Rules + small scored 96.53% on an
+additional 144-example English evaluation set. The 95% target across the
+established corpus remains open. The new Windows packages select this ensemble.
+
 **Experimental · English text · Windows x64**
 
 This middleware screens prompts before a supported agent receives them. The
 standalone detector combines deterministic rules and the pretrained Horizon
-Small neural network, running locally through ONNX Runtime. It uses SQLite
+Small and Base neural ensemble, running locally through ONNX Runtime. It uses SQLite
 for audit events and a native Rust dashboard for inspection and review.
 The detector works offline. The answering agent uses its own authentication,
 tools, and model connection.
@@ -45,6 +52,11 @@ the [agent hook guide](docs/AGENT_HOOKS.md).
 
 ### In-app Protected Send development
 
+For [agent-owned Gmail access](integrations/antigravity/README.md#agent-owned-gmail-access),
+Antigravity connects to its mail integration. The middleware supplies an
+pre-action and post-result hooks, native Gmail configuration, argument screening
+and fresh write approval. See [supported Gmail boundaries](docs/GMAIL_INTEGRATION.md).
+
 The [Windows overlay prototype](native-overlay/README.md) targets the existing
 Antigravity composer. It provides a separate local draft buffer over the input
 area. The experimental **Try native composer** mode uses the original input
@@ -53,6 +65,17 @@ The local Windows x64 GUI installer bundles the offline worker and dashboard.
 All 15 [demo prompts](docs/PROMPT_SECURITY_DEMO.txt) matched their expected
 inspection outcomes against the rebuilt bundled worker. Native Antigravity
 interception and delivery are still unverified.
+
+The current Protected Send source supports up to 256,000 Windows UTF-16 code
+units per draft. Horizon scores overlapping chunks. A local worker test with
+real Horizon verified exact sanitization of a draft over 22,000 characters.
+The local installer at `dist/protected-send-reviewed/` bundles the updated
+Windows dashboard and Protected Send launcher. The GitHub v0.1.0 download
+predates these changes.
+
+Indirect threshold calibration recovered 99 additional InjecAgent cases and
+flagged 13 additional clean BIPIA contexts. The shipped threshold remains
+0.50. See the [project tracker](docs/PROJECT_TRACKER.md) for the tested counts.
 
 The [Antigravity connector prototype](integrations/antigravity/README.md)
 adds a separate draft panel within the official app. Its local connector

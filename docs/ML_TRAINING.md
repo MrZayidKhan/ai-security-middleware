@@ -1,3 +1,10 @@
+# Historical training experiments
+
+This file preserves earlier training work for reproducibility. The deployed
+default in new packages is the pretrained Horizon Small/Base neural ensemble,
+not these earlier trained baselines. See [current metrics](ACCURACY_TARGET.md)
+and [the release decision](ensemble_release_decision.json).
+
 # Local classifier training
 
 These instructions reproduce earlier local classifier experiments. The

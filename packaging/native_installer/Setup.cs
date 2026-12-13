@@ -24,7 +24,7 @@ internal static class Setup
         if (args.Length == 1 && args[0] == "--verify-payload")
         {
             try { ReadPayload(null, null); return 0; }
-            catch { return 1; }
+            catch (Exception error) { Console.Error.WriteLine(error.Message); return 1; }
         }
         if (args.Length != 0) return 2;
         Application.EnableVisualStyles();
@@ -151,7 +151,9 @@ internal static class Setup
             "ProtectedSend.exe", "security-dashboard.exe", "runtime/python.exe",
             "runtime/python314.dll", "runtime/python314.zip", "runtime/msvcp140.dll",
             "runtime/Lib/site-packages/security_middleware/overlay_worker.py",
-            "model/model_quantized.onnx", "model/tokenizer.json",
+            "model/advisory_profile.json",
+            "model/small/model_quantized.onnx", "model/small/tokenizer.json",
+            "model/base/model_quantized.onnx", "model/base/tokenizer.json",
         })
         {
             if (!hashes.ContainsKey(required)) throw new InvalidDataException("An installer component is missing: " + required);
