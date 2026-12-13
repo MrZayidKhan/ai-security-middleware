@@ -1,0 +1,28 @@
+{
+  "real_neural_inference": true,
+  "live_agent_host": false,
+  "live_gmail": false,
+  "no_email_sent": true,
+  "cases": [
+    {
+      "case": "pass",
+      "passed": true
+    },
+    {
+      "case": "sanitize",
+      "passed": true
+    },
+    {
+      "case": "block",
+      "passed": true
+    },
+    {
+      "case": "read_query_is_valid_syntax",
+      "passed": true
+    },
+    {
+      "case": "send_requires_fresh_approval",
+      "passed": true
+    }
+  ]
+}
