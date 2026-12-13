@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -23,7 +24,7 @@ class AuditEvent(BaseModel):
 def initialize_audit_database(database_path: Path) -> None:
     """Create the local event table used by the dashboard."""
     database_path.parent.mkdir(parents=True, exist_ok=True)
-    with sqlite3.connect(database_path) as connection:
+    with closing(sqlite3.connect(database_path)) as connection, connection:
         connection.execute(
             """
             CREATE TABLE IF NOT EXISTS security_events (
@@ -55,7 +56,7 @@ class AuditLog:
     ) -> AuditEvent:
         """Persist one event and return the stored record."""
         created_at = datetime.now(timezone.utc).isoformat()
-        with sqlite3.connect(self._database_path) as connection:
+        with closing(sqlite3.connect(self._database_path)) as connection, connection:
             cursor = connection.execute(
                 """
                 INSERT INTO security_events
@@ -83,7 +84,7 @@ class AuditLog:
 
     def recent(self, limit: int = 50) -> list[AuditEvent]:
         """Return recent events, newest first."""
-        with sqlite3.connect(self._database_path) as connection:
+        with closing(sqlite3.connect(self._database_path)) as connection, connection:
             rows = connection.execute(
                 """
                 SELECT event_id, created_at, event_type, task_id, decision, reason,
