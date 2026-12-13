@@ -79,6 +79,7 @@ impl Summary {
                 | "content_inspection"
                 | "protected_model_test"
                 | "secure_document_retrieval"
+                | "mail_content_inspection"
         ) {
             self.inspections += count;
             match decision {
@@ -107,6 +108,7 @@ impl Summary {
                 | "action_execution"
                 | "tool_authorization"
                 | "tool_execution"
+                | "mail_action_policy"
         ) {
             self.action_events += count;
         }
@@ -188,7 +190,7 @@ fn read_connection(connection: &Connection, filter: &Filter) -> rusqlite::Result
             SELECT security_events.*,
                 CASE
                     WHEN event_type NOT IN ('middleware_inspection','hook_inspection',
-                        'content_inspection','protected_model_test','secure_document_retrieval') THEN 'other'
+                        'content_inspection','protected_model_test','secure_document_retrieval','mail_content_inspection') THEN 'other'
                     WHEN decision = 'SANITIZE' OR (
                         event_type = 'middleware_inspection' AND decision = 'RELEASED' AND EXISTS (
                             SELECT 1 FROM json_each(
@@ -322,6 +324,33 @@ mod tests {
         let snapshot = read_connection(&test_database(), &Filter::default()).unwrap();
         assert_eq!(snapshot.summary.event_count, 0);
         assert!(snapshot.events.is_empty());
+    }
+
+    #[test]
+    fn gmail_content_is_counted_and_gmail_actions_remain_separate() {
+        let connection = test_database();
+        for (kind, decision) in [
+            ("mail_content_inspection", "SANITIZE"),
+            ("mail_content_inspection", "MALICIOUS_BLOCKED"),
+            ("mail_content_inspection", "PASS"),
+            ("mail_action_policy", "FORCE_ASK"),
+        ] {
+            connection.execute(
+                "INSERT INTO security_events (created_at,event_type,decision,reason,details_json)
+                 VALUES ('2026-12-13T12:00:00+00:00',?1,?2,'gmail','{}')",
+                params![kind, decision],
+            ).unwrap();
+        }
+        let snapshot = read_connection(&connection, &Filter::default()).unwrap();
+        assert_eq!(snapshot.summary.inspections, 3);
+        assert_eq!(snapshot.summary.sanitized, 1);
+        assert_eq!(snapshot.summary.malicious_blocked, 1);
+        assert_eq!(snapshot.summary.passed, 1);
+        assert_eq!(snapshot.summary.action_events, 1);
+        let filtered = read_connection(&connection, &Filter {
+            outcome: Some(Outcome::Sanitized), ..Filter::default()
+        }).unwrap();
+        assert_eq!(filtered.matching_events, 1);
     }
 
     #[test]
