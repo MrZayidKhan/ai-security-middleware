@@ -127,7 +127,7 @@ namespace ProtectedSend
                                  "PromptSecurityMiddleware", "runtime_data", "security_events.db");
             detector = new DetectorClient(root, audit);
             var surface = new SolidColorBrush(Color.FromRgb(23, 23, 24));
-            draft = new TextBox { AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MaxLength = 20000,
+            draft = new TextBox { AcceptsReturn = true, TextWrapping = TextWrapping.Wrap,
                                   VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
                                   Padding = new Thickness(0), Background = Brushes.Transparent, FontSize = 14,
                                   Foreground = Brushes.White, CaretBrush = Brushes.White, BorderThickness = new Thickness(0) };
@@ -205,6 +205,7 @@ namespace ProtectedSend
             menu.Items.Add("Use protected overlay", null, delegate { SetNativeMode(false); });
             menu.Items.Add("Discard unsent overlay draft", null, delegate { if (!busy) draft.Clear(); });
             menu.Items.Add("Dashboard", null, delegate { OpenDashboard(); });
+            menu.Items.Add("Gmail protection...", null, delegate { using (var dialog = new GmailSetupDialog(root, audit)) dialog.ShowDialog(); });
             menu.Items.Add("Exit Protected Send", null, delegate { app.Shutdown(); });
             tray.ContextMenuStrip = menu;
             tray.DoubleClick += delegate { ShowStatus(); };
@@ -549,13 +550,19 @@ namespace ProtectedSend
         private async Task Submit()
         {
             if (busy || locating || paused || target == null || String.IsNullOrWhiteSpace(draft.Text)) return;
+            var original = draft.Text;
+            if (original.Length > AntigravityTransport.MaxDraft)
+            {
+                Notify("Draft kept local", "The draft exceeds the 256,000-character inspection limit. Shorten it before sending.");
+                return;
+            }
             busy = true;
             draft.IsReadOnly = true;
             send.IsEnabled = false;
             var expected = target;
             try
             {
-                var result = await detector.Inspect(draft.Text, targetId);
+                var result = await detector.Inspect(original, targetId);
                 if (disposed || paused) return;
                 var decision = StatusText.Read(result, "decision");
                 var state = StatusText.Read(result, "state");

@@ -40,7 +40,8 @@ class ConnectorService:
     """
 
     def __init__(self, inspector: ContentInspector, database: Path, *, include_evidence: bool = False,
-                 allow_review: bool = True):
+                 allow_review: bool = True, max_text: int = MAX_TEXT):
+        self._max_text = max_text
         self._inspector = inspector
         self._database = Path(database)
         self._audit = AuditLog(self._database)
@@ -64,9 +65,8 @@ class ConnectorService:
                        for char in target)):
             raise ValueError("A valid connector target is required.")
 
-    @staticmethod
-    def _valid_text(text: str) -> bool:
-        return isinstance(text, str) and len(text) <= MAX_TEXT and bool(text.strip())
+    def _valid_text(self, text: str) -> bool:
+        return isinstance(text, str) and len(text) <= self._max_text and bool(text.strip())
 
     def _check(self, text: str) -> ContentInspectionResult:
         result = self._inspector.inspect(ContentEnvelope(
