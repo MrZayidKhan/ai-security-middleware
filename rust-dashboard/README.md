@@ -2,6 +2,10 @@
 
 **Status: experimental — Windows is the current primary target.**
 
+Gmail content decisions contribute to inspection totals; pre-action decisions
+appear as action events. Filter by `mail_content_inspection` or
+`mail_action_policy` to inspect them.
+
 This native Rust desktop application displays the middleware's SQLite audit
 events and lets a reviewer submit edited text to a waiting ACP chat. The
 dashboard uses eframe/egui for the interface and rusqlite for database access.
@@ -92,3 +96,9 @@ The dashboard leaves inspection, release decisions, and tool permissions to
 the middleware and agent. The ACP review flow was tested against a simulated
 agent. A live review in a signed-in editor session remains to be verified.
 See the [project README](../README.md) for supported integrations and tests.
+
+## Windows desktop layout
+
+The dashboard uses Segoe UI when available, with a database command bar, a
+persistent event detail pane, and a connection status bar. Press F5 to refresh
+manually or leave automatic refresh running.

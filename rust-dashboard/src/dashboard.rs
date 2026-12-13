@@ -14,9 +14,9 @@ use eframe::egui::{
 use crate::audit::{self, Event, Filter, Outcome, Snapshot, Summary, RECENT_LIMIT};
 
 const REFRESH: Duration = Duration::from_secs(2);
-const BACKGROUND: Color32 = Color32::from_rgb(15, 18, 25);
-const CARD: Color32 = Color32::from_rgb(23, 28, 39);
-const BORDER: Color32 = Color32::from_rgb(44, 51, 66);
+const BACKGROUND: Color32 = Color32::from_rgb(32, 32, 32);
+const CARD: Color32 = Color32::from_rgb(43, 43, 43);
+const BORDER: Color32 = Color32::from_rgb(65, 65, 65);
 const MUTED: Color32 = Color32::from_rgb(164, 174, 192);
 const ACCENT: Color32 = Color32::from_rgb(114, 185, 249);
 const PASS: Color32 = Color32::from_rgb(108, 213, 167);
@@ -50,6 +50,16 @@ pub struct Dashboard {
 
 impl Dashboard {
     pub fn new(creation: &eframe::CreationContext<'_>, path: PathBuf) -> Self {
+        #[cfg(windows)]
+        if let Some(font) = std::env::var_os("WINDIR")
+            .and_then(|root| std::fs::read(PathBuf::from(root).join("Fonts/segoeui.ttf")).ok())
+        {
+            let mut fonts = egui::FontDefinitions::default();
+            fonts.font_data.insert("Segoe UI".into(), egui::FontData::from_owned(font).into());
+            fonts.families.entry(egui::FontFamily::Proportional)
+                .or_default().insert(0, "Segoe UI".into());
+            creation.egui_ctx.set_fonts(fonts);
+        }
         let mut visuals = egui::Visuals::dark();
         visuals.panel_fill = BACKGROUND;
         visuals.window_fill = CARD;
@@ -135,13 +145,13 @@ impl Dashboard {
 
     fn toolbar(&mut self, ui: &mut egui::Ui) {
         ui.horizontal(|ui| {
-            ui.label(RichText::new("Audit database").color(MUTED));
             let edit = ui.add(
                 egui::TextEdit::singleline(&mut self.path_entry)
-                    .desired_width((ui.available_width() - 170.0).max(170.0)),
+                    .hint_text("Path to an audit database")
+                    .desired_width((ui.available_width() - 190.0).max(170.0)),
             );
             let enter = edit.lost_focus() && ui.input(|input| input.key_pressed(egui::Key::Enter));
-            if (enter || ui.button("Open").clicked()) && !self.path_entry.trim().is_empty() {
+            if (ui.button("Open database").clicked() || enter) && !self.path_entry.trim().is_empty() {
                 self.open(PathBuf::from(self.path_entry.trim()));
             }
             if ui.button("Refresh").clicked() {
@@ -202,18 +212,17 @@ impl Dashboard {
             }).color(MUTED));
             return;
         }
-        let selected = snapshot
-            .events
-            .iter()
-            .find(|event| Some(event.id) == self.selected);
-        if let Some(event) = selected {
-            ui.columns(2, |columns| {
-                event_list(&mut columns[0], &snapshot.events, &mut self.selected);
+        ui.columns(2, |columns| {
+            event_list(&mut columns[0], &snapshot.events, &mut self.selected);
+            if let Some(event) = snapshot.events.iter().find(|event| Some(event.id) == self.selected) {
                 event_detail(&mut columns[1], event, &self.query.path);
-            });
-        } else {
-            event_list(ui, &snapshot.events, &mut self.selected);
-        }
+            } else {
+                columns[1].heading("Event details");
+                columns[1].label(
+                    RichText::new("Select an event to see its decision and evidence.").color(MUTED),
+                );
+            }
+        });
     }
 }
 
@@ -228,7 +237,25 @@ impl eframe::App for Dashboard {
         }) {
             self.open(path);
         }
+        if ctx.input_mut(|input| input.consume_key(egui::Modifiers::NONE, egui::Key::F5)) {
+            self.due = Instant::now();
+        }
         self.read_updates(ctx);
+        egui::TopBottomPanel::top("command_bar")
+            .frame(Frame::new().fill(CARD).inner_margin(12.0))
+            .show(ctx, |ui| self.toolbar(ui));
+        egui::TopBottomPanel::bottom("status_bar")
+            .frame(Frame::new().fill(CARD).inner_margin(8.0))
+            .show(ctx, |ui| {
+                let status = if self.error.is_some() {
+                    "Database unavailable"
+                } else if self.snapshot.is_none() {
+                    "Opening database…"
+                } else {
+                    "Connected · Refreshes automatically"
+                };
+                ui.label(RichText::new(status).color(MUTED));
+            });
         egui::CentralPanel::default()
             .frame(Frame::new().fill(BACKGROUND).inner_margin(22.0))
             .show(ctx, |ui| {
@@ -237,8 +264,6 @@ impl eframe::App for Dashboard {
                     RichText::new("Local activity and inspection outcomes")
                         .color(MUTED),
                 );
-                ui.add_space(16.0);
-                self.toolbar(ui);
                 ui.add_space(16.0);
                 self.event_view(ui);
             });
@@ -335,7 +360,7 @@ fn outcome_bar(ui: &mut egui::Ui, summary: &Summary) {
 
 fn filter_bar(ui: &mut egui::Ui, filter: &mut Filter, snapshot: &Snapshot) -> bool {
     let before = filter.clone();
-    Frame::new().fill(CARD).stroke(Stroke::new(1.0, BORDER)).corner_radius(9.0)
+    Frame::new().fill(CARD).stroke(Stroke::new(1.0_f32, BORDER)).corner_radius(9.0)
         .inner_margin(10.0).show(ui, |ui| {
             ui.add(egui::TextEdit::singleline(&mut filter.search)
                 .desired_width(f32::INFINITY).char_limit(200)
@@ -404,7 +429,7 @@ fn outcome_icon(ui: &mut egui::Ui, outcome: Outcome) {
     let center = rect.center();
     let color = outcome_color(outcome);
     let paint = ui.painter();
-    let stroke = Stroke::new(1.4, color);
+    let stroke = Stroke::new(1.4_f32, color);
     paint.circle_filled(center, 9.0, color.gamma_multiply(0.15));
     let point = |x, y| center + egui::vec2(x, y);
     let line = |a, b| paint.line_segment([a, b], stroke);
