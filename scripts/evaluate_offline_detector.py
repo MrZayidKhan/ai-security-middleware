@@ -11,7 +11,7 @@ import pyarrow.parquet as pq
 
 from scripts.train_candidates import RAW, key
 from security_middleware.content_protection import ContentEnvelope, ContentInspector
-from security_middleware.horizon_detector import HorizonDetector, MAX_INPUT_CHARACTERS, REVISION
+from security_middleware.horizon_detector import HorizonDetector, MAX_INPUT_CHARACTERS
 
 
 def datasets(root):
@@ -110,7 +110,9 @@ def evaluate(detector, root, max_characters=20_000):
         if sum(source_counts.values()) % 100 == 0:
             print(f'Scored {sum(source_counts.values())} inputs', flush=True)
 
-    return dict(revision=REVISION, source_counts=dict(source_counts), exclusions=dict(exclusions),
+    return dict(revision=getattr(detector, '_revision', 'unknown'),
+                detector_name=getattr(detector, '_name', type(detector).__name__),
+                source_counts=dict(source_counts), exclusions=dict(exclusions),
                 positive_decisions=['SANITIZE', 'HOLD_FOR_REVIEW'],
                 review_threshold=detector.review_threshold, window_tokens=detector.window_tokens,
                 max_inspection_characters=max_characters,

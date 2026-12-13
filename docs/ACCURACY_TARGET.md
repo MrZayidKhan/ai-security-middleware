@@ -75,6 +75,11 @@ over all models, future training data and algorithms has not been proved.
 
 Use the repository environment and the pinned local datasets.
 
+Direct offline-evaluator reports include the selected detector's name and
+revision, so Small, Base and ensemble runs can be distinguished. A detector
+without revision metadata is recorded as `unknown`, rather than being
+incorrectly attributed to Small.
+
 ```powershell
 .\.venv\Scripts\python.exe -m scripts.benchmark_horizon_base --download
 .\.venv\Scripts\python.exe -m scripts.benchmark_horizon_base --output docs/horizon_base_candidate.json
