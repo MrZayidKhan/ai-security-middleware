@@ -3,7 +3,7 @@
 The current release focus is experimental English text screening on Windows
 x64. An installable Python middleware evaluates text before a supported agent
 receives it. The standalone detector uses deterministic rules and pretrained
-Horizon Small through ONNX Runtime. The agent supplies the answering model and
+Horizon Small/Base ensemble through ONNX Runtime. The agent supplies the answering model and
 decides its tool permissions. See the [project README](../README.md) for setup.
 
 ## Objectives and acceptance criteria

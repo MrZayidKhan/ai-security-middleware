@@ -1,0 +1,23 @@
+{
+  "date": "2026-12-13",
+  "selected": "horizon-small-base-dev-20261213-v1",
+  "base_weight": 0.8,
+  "review_threshold": 0.3551398828625679,
+  "selection_basis": "Development-selected ensemble; user authorized promotion after regression comparison.",
+  "classifier_accuracy": 0.9304251794588625,
+  "middleware_accuracy": 0.9293208172280508,
+  "middleware_precision": 0.9644760213143873,
+  "middleware_recall": 0.9250425894378195,
+  "middleware_f1": 0.9443478260869566,
+  "evaluation_cases": 1811,
+  "release_packaging_requires_ensemble": true,
+  "regression_label_optimized_settings_promoted": false,
+  "accuracy_95_target_met": false,
+  "live_gmail_verified": false,
+  "limitations": [
+    "Previously inspected public regression, unknown upstream training overlap.",
+    "Precision falls versus base-only; recall and overall accuracy improve.",
+    "Two-model CPU memory and inference cost exceed small-only.",
+    "Gmail hooks require supported host version and a separately verified live boundary."
+  ]
+}
