@@ -8,7 +8,7 @@ verification status, start with the [project README](../README.md).
 ```mermaid
 flowchart LR
     E[ACP editor] -->|session/prompt| G[Python ACP guard]
-    G --> I[Rules and local Horizon Small]
+    G --> I[Rules and local Horizon Small/Base ensemble]
     I -->|PASS or SANITIZE| G
     G -->|Same session ID, inspected text| A[Antigravity or Codex ACP agent]
     A -->|Responses and protocol notifications| G
@@ -24,7 +24,7 @@ flowchart LR
 | Component | Responsibility |
 | --- | --- |
 | `ContentInspector` | Validates and normalizes text, applies rules, and combines their results with the local detector. Known rewrite rules locate removable excerpts. The remaining text is rechecked before release. |
-| `HorizonDetector` | Loads the pinned pretrained Horizon Small ONNX model and advisory profile locally. Supplies a text-level risk signal. It does not select an exact excerpt for redaction. |
+| `HorizonDetector` / `HorizonEnsembleDetector` | New packages select the pinned 20% Small / 80% Base ensemble. Both ONNX models run locally; a failed member fails closed. Supplies text-level risk, not an exact redaction span. |
 | `acp_guard` | Intercepts ACP `session/prompt` requests with text blocks. It sends accepted text to the existing agent session and relays responses. The selected agent remains responsible for authentication, model calls, and tool permissions. |
 | Audit and review | SQLite keeps screening decisions and review data. A held request stays in the running adapter, tied to its session, request ID, and review token. The dashboard queues an edited draft. The adapter rechecks it before forwarding to the same session. |
 | Rust dashboard | Reads the selected audit database and shows recorded decisions, rule matches, and cleaned text when available. It writes review drafts for live ACP holds only when the reviewer chooses **Recheck and send**. |
@@ -41,6 +41,10 @@ described in [Project Objectives and Scope](PROJECT_SCOPE.md). In particular,
 native hooks cannot replace an original typed turn with a cleaned draft.
 
 ## Local prototype and earlier checkpoints
+
+The current application adds a **Gmail protection** dialog and agent hooks for
+action gating and returned-text screening. Antigravity owns authentication and
+execution. See [Gmail setup and boundaries](GMAIL_INTEGRATION.md).
 
 The sections below describe the separate controlled-tool demo and historical
 experiments. They do not define the current ACP or offline-bundle runtime.

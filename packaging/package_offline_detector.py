@@ -2,6 +2,7 @@
 
 import argparse
 import hashlib
+import json
 import zipfile
 from pathlib import Path
 
@@ -12,18 +13,34 @@ MODEL_HASHES = {
     'tokenizer.json': '47834a7dbbb0c4324fe9569fe47955241594a9ee539c9e478755d6fbc51e5f46',
     'NOTICE': '5ffe2383027c7510933df2e7055440edde8c96b67b7a58fb477f9632c72b9c14',
 }
-REQUIRED_FILES = (*MODEL_HASHES, 'config.json', 'advisory_profile.json', 'LICENSE', 'README.md')
+BASE_HASHES = {
+    'model_quantized.onnx': '2a54630d9292ab0b08f9bceebae997aff1247440128957323af6f4a83f147d59',
+    'tokenizer.json': 'd7b0f29200689f4cfd05500ca27aefde6b640efed487b8d9f8f7005beeac61b1',
+}
+
+
+def model_entries(model_dir: Path):
+    """Return only release assets, excluding evaluation caches and extra files."""
+    profile = json.loads((model_dir / 'advisory_profile.json').read_text(encoding='utf-8'))
+    if profile.get('variant') != 'ensemble':
+        raise ValueError('Release packaging requires the evaluated neural ensemble profile')
+    expected = json.loads((ROOT / 'packaging/horizon_ensemble_profile.json').read_text())
+    if profile != expected:
+        raise ValueError('Ensemble settings differ from the evaluated release profile')
+    yield model_dir / 'advisory_profile.json', 'advisory_profile.json', None
+    for variant, hashes in (('small', MODEL_HASHES), ('base', BASE_HASHES)):
+        for name in ('model_quantized.onnx', 'tokenizer.json', 'config.json', 'LICENSE', 'NOTICE', 'README.md'):
+            yield model_dir / variant / name, f'{variant}/{name}', hashes.get(name)
 
 
 def package(model_dir: Path, wheelhouse: Path, output: Path, python_version: str = '3.13',
             *, dashboard: Path) -> None:
     if not dashboard.is_file() or dashboard.stat().st_size == 0:
         raise ValueError('Supply a built Windows dashboard executable')
-    model_files = [model_dir / name for name in REQUIRED_FILES]
-    for file in model_files:
+    model_files = list(model_entries(model_dir))
+    for file, relative, expected in model_files:
         if not file.is_file():
             raise ValueError(f'Missing required model file: {file.name}')
-        expected = MODEL_HASHES.get(file.name)
         if expected:
             with file.open('rb') as stream:
                 actual = hashlib.file_digest(stream, 'sha256').hexdigest()
@@ -49,8 +66,8 @@ def package(model_dir: Path, wheelhouse: Path, output: Path, python_version: str
         for name in ('plugin.json', 'protected-send.html', 'README.md', 'mcp_config.json.example'):
             bundle.write(ROOT / 'integrations' / 'antigravity' / name, f'antigravity-panel/{name}')
         bundle.write(dashboard, 'security-dashboard.exe')
-        for file in model_files:
-            bundle.write(file, f'model/{file.name}')
+        for file, relative, _ in model_files:
+            bundle.write(file, f'model/{relative}')
         for file in wheels:
             bundle.write(file, f'wheels/{file.name}', compress_type=zipfile.ZIP_STORED)
 

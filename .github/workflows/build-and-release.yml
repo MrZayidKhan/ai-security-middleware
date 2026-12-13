@@ -169,15 +169,8 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           Expand-Archive dashboard-artifact/security-dashboard-windows-x64.zip staged-dashboard
-          New-Item -ItemType Directory staged-model | Out-Null
-          $origin = 'https://huggingface.co/Horizon-Labs/prompt-injection-guard-small/resolve'
-          $revision = '2efc2ed5abecd21eb45c2506d231a65d6e392b85'
-          foreach ($file in 'tokenizer.json', 'config.json', 'LICENSE', 'README.md') {
-            Invoke-WebRequest "$origin/$revision/$file" -OutFile "staged-model/$file"
-          }
-          Invoke-WebRequest "$origin/$revision/onnx/model_quantized.onnx" -OutFile staged-model/model_quantized.onnx
-          Invoke-WebRequest "$origin/main/NOTICE" -OutFile staged-model/NOTICE
-          Copy-Item packaging/horizon_advisory_profile.json staged-model/advisory_profile.json
+          python packaging/prepare_ensemble.py --output staged-model --download
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m pip wheel --only-binary=:all: --wheel-dir staged-wheels '.[gateway]' 'onnxruntime==1.32.0' 'tokenizers==0.23.3' 'numpy==2.5.4'
       - name: Package and smoke-test offline setup
         run: |
@@ -196,7 +189,7 @@ jobs:
           if ((Test-Path $hooksFile) -and ((Get-Content $hooksFile -Raw) -match 'security_middleware.agent_hooks')) {
             throw 'Uninstall left the installed hook enabled.'
           }
-          if ((Test-Path extracted-setup/model/model_quantized.onnx) -or -not (Test-Path extracted-setup/runtime_data/security_events.db)) {
+          if ((Test-Path extracted-setup/model) -or -not (Test-Path extracted-setup/runtime_data/security_events.db)) {
             throw 'Uninstall did not remove the model and preserve the audit database.'
           }
       - uses: actions/upload-artifact@v7
