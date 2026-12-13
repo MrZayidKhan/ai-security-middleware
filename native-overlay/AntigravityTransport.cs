@@ -34,7 +34,7 @@ namespace ProtectedSend
 
     internal sealed class AntigravityTransport
     {
-        private const int MaxDraft = 20000;
+        internal const int MaxDraft = 256000;
         private const string ComposerName = "Message input";
         private const string Placeholder = "Ask anything, @ to mention, / for actions";
         private const string SendName = "Send message";

@@ -31,24 +31,49 @@ namespace ProtectedSend
                 process = Process.Start(start);
                 process.BeginErrorReadLine();
             }
-            if (process.HasExited) throw new IOException("The local detector stopped.");
+            if (process.HasExited)
+            {
+                Stop();
+                throw new IOException("The local detector stopped.");
+            }
             string line = json.Serialize(new { operation = "inspect", text = text, target = target });
             // The pipe is UTF-8 on the worker side. Explicitly escape non-ASCII characters
             // so the platform console encoding cannot alter the JSON payload.
             var ascii = new System.Text.StringBuilder();
             foreach (char c in line)
                 if (c <= 127) ascii.Append(c); else ascii.Append("\\u").Append(((int)c).ToString("x4"));
-            await process.StandardInput.WriteLineAsync(ascii.ToString());
-            await process.StandardInput.FlushAsync();
-            var reply = process.StandardOutput.ReadLineAsync();
-            if (await Task.WhenAny(reply, Task.Delay(TimeSpan.FromSeconds(30))) != reply)
+            var timeout = TimeSpan.FromSeconds(text.Length <= 20000 ? 30 : 180);
+            var reply = Exchange(process, ascii.ToString());
+            try
+            {
+                if (await Task.WhenAny(reply, Task.Delay(timeout)) != reply)
+                {
+                    // Observe any pipe error caused by stopping the timed-out worker.
+                    ObserveFailure(reply);
+                    throw new TimeoutException("The local detector did not respond.");
+                }
+                string result = await reply;
+                if (result == null) throw new IOException("The local detector returned no result.");
+                return json.Deserialize<Dictionary<string, string>>(result);
+            }
+            catch
             {
                 Stop();
-                throw new TimeoutException("The local detector did not respond.");
+                throw;
             }
-            string result = await reply;
-            if (result == null) throw new IOException("The local detector returned no result.");
-            return json.Deserialize<Dictionary<string, string>>(result);
+        }
+
+        private static async Task<string> Exchange(Process worker, string request)
+        {
+            await worker.StandardInput.WriteLineAsync(request).ConfigureAwait(false);
+            await worker.StandardInput.FlushAsync().ConfigureAwait(false);
+            return await worker.StandardOutput.ReadLineAsync().ConfigureAwait(false);
+        }
+
+        private static void ObserveFailure(Task task)
+        {
+            task.ContinueWith(failed => { var error = failed.Exception; },
+                              TaskContinuationOptions.OnlyOnFaulted);
         }
 
         private void Stop()
