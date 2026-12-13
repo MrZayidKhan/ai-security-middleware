@@ -1,0 +1,42 @@
+{
+  "regression_rows": 1811,
+  "diagnostic_results": [
+    {
+      "mode": "and",
+      "small_threshold": 8.296701707877219e-06,
+      "base_threshold": 0.23951640725135803,
+      "tp": 1101,
+      "fp": 54,
+      "tn": 583,
+      "fn": 73,
+      "accuracy": 0.9298729983434566,
+      "threshold_pairs_examined": 3277910
+    },
+    {
+      "mode": "or",
+      "small_threshold": 0.7237716913223267,
+      "base_threshold": 0.369366317987442,
+      "tp": 1096,
+      "fp": 38,
+      "tn": 599,
+      "fn": 78,
+      "accuracy": 0.9359469906129211,
+      "threshold_pairs_examined": 3277910
+    }
+  ],
+  "diagnostic_best": {
+    "mode": "or",
+    "small_threshold": 0.7237716913223267,
+    "base_threshold": 0.369366317987442,
+    "tp": 1096,
+    "fp": 38,
+    "tn": 599,
+    "fn": 78,
+    "accuracy": 0.9359469906129211,
+    "threshold_pairs_examined": 3277910
+  },
+  "scope": "Exact exhaustive independent scalar thresholds with AND/OR, fixed scores only.",
+  "regression_labels_used": true,
+  "promoted": false,
+  "global_maximum_proven": false
+}

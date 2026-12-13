@@ -8,7 +8,10 @@ from time import perf_counter
 from urllib.request import urlopen, Request
 from concurrent.futures import ThreadPoolExecutor
 
-from train_candidates import ROOT, load, metrics, scores
+if __package__:
+    from .train_candidates import ROOT, load, metrics, scores
+else:
+    from train_candidates import ROOT, load, metrics, scores
 
 MODEL = 'protectai/deberta-v3-base-prompt-injection-v2'
 REVISION = '90c9989b1a342275dd0d1a95aad283c04e075671'
