@@ -1,0 +1,13 @@
+{
+  "variant": "ensemble",
+  "revision": "horizon-small-base-dev-20261213-v1",
+  "mode": "advisory",
+  "automatic_blocking_approved": false,
+  "base_weight": 0.8,
+  "review_threshold": 0.3551398828625679,
+  "high_risk_threshold": 0.9,
+  "window_tokens": 512,
+  "overlap_tokens": 64,
+  "small_revision": "2efc2ed5abecd21eb45c2506d231a65d6e392b85",
+  "base_revision": "ada120c45cc8b32ef3e692b84f9cb3810bb3ed89"
+}
