@@ -10,7 +10,10 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import Pipeline, FeatureUnion
 
-from train_candidates import ROOT, RAW, OUT, group, load, metrics, scores
+if __package__:
+    from .train_candidates import ROOT, RAW, OUT, group, load, metrics, scores
+else:
+    from train_candidates import ROOT, RAW, OUT, group, load, metrics, scores
 
 
 def contexts(split):

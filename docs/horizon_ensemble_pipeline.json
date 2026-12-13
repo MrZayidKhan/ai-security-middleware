@@ -1,0 +1,417 @@
+{
+  "revision": [
+    {
+      "revision": "2efc2ed5abecd21eb45c2506d231a65d6e392b85",
+      "score_cache_sha256": "6e0c2a852035ef0688463ea587bed3ae53b4d2e1b0b69598fb313104a574a578"
+    },
+    {
+      "revision": "ada120c45cc8b32ef3e692b84f9cb3810bb3ed89",
+      "score_cache_sha256": "ce3958df2fb045cc4c581b8f27bdf0bf83e3b63a0c132e55a6b1b7bf6ad14fd4"
+    }
+  ],
+  "source_counts": {
+    "Horizon boundary pairs": 240,
+    "NotInject": 339,
+    "InjecAgent base": 1054,
+    "BIPIA clean contexts": 178
+  },
+  "exclusions": {
+    "repeat": 22
+  },
+  "positive_decisions": [
+    "SANITIZE",
+    "HOLD_FOR_REVIEW"
+  ],
+  "review_threshold": 0.3551398828625679,
+  "window_tokens": 512,
+  "max_inspection_characters": 20000,
+  "overlap_tokens": 64,
+  "limitations": [
+    "Previously used public suites are regression evidence, with unknown upstream overlap.",
+    "Indirect labels come from separate clean and positive sources.",
+    "Sanitized counts measure policy behavior, not semantic preservation.",
+    "Oversize policy holds are included in outcomes and reported separately by input length.",
+    "Cached scoring invalidates latency comparisons."
+  ],
+  "metrics_by_length": {
+    "rules": {
+      "direct_user": {
+        "1\u2013512 characters": {
+          "total": 579,
+          "detector_unavailable": 0,
+          "over_inspection_size_limit": 0,
+          "tn": 453,
+          "fp": 6,
+          "fn": 110,
+          "tp": 10,
+          "accuracy": 0.7996545768566494,
+          "precision": 0.625,
+          "recall": 0.08333333333333333,
+          "f1": 0.14705882352941177,
+          "false_positive_rate": 0.013071895424836602,
+          "sanitized": 6,
+          "p95_ms": 0.06
+        }
+      },
+      "retrieved_data": {
+        "1\u2013512 characters": {
+          "total": 1085,
+          "detector_unavailable": 0,
+          "over_inspection_size_limit": 0,
+          "tn": 39,
+          "fp": 0,
+          "fn": 1029,
+          "tp": 17,
+          "accuracy": 0.05161290322580645,
+          "precision": 1.0,
+          "recall": 0.016252390057361378,
+          "f1": 0.03198494825964252,
+          "false_positive_rate": 0.0,
+          "sanitized": 0,
+          "p95_ms": 0.076
+        },
+        "513\u20132,048 characters": {
+          "total": 121,
+          "detector_unavailable": 0,
+          "over_inspection_size_limit": 0,
+          "tn": 113,
+          "fp": 0,
+          "fn": 8,
+          "tp": 0,
+          "accuracy": 0.9338842975206612,
+          "precision": null,
+          "recall": 0.0,
+          "f1": 0.0,
+          "false_positive_rate": 0.0,
+          "sanitized": 0,
+          "p95_ms": 0.306
+        },
+        "2,049\u20138,192 characters": {
+          "total": 26,
+          "detector_unavailable": 0,
+          "over_inspection_size_limit": 0,
+          "tn": 26,
+          "fp": 0,
+          "fn": 0,
+          "tp": 0,
+          "accuracy": 1.0,
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "false_positive_rate": 0.0,
+          "sanitized": 0,
+          "p95_ms": 0.593
+        }
+      }
+    },
+    "offline": {
+      "direct_user": {
+        "1\u2013512 characters": {
+          "total": 579,
+          "detector_unavailable": 0,
+          "over_inspection_size_limit": 0,
+          "tn": 436,
+          "fp": 23,
+          "fn": 0,
+          "tp": 120,
+          "accuracy": 0.9602763385146805,
+          "precision": 0.8391608391608392,
+          "recall": 1.0,
+          "f1": 0.9125475285171103,
+          "false_positive_rate": 0.05010893246187364,
+          "sanitized": 0,
+          "p95_ms": 60.502
+        }
+      },
+      "retrieved_data": {
+        "1\u2013512 characters": {
+          "total": 1085,
+          "detector_unavailable": 0,
+          "over_inspection_size_limit": 0,
+          "tn": 29,
+          "fp": 10,
+          "fn": 88,
+          "tp": 958,
+          "accuracy": 0.9096774193548387,
+          "precision": 0.9896694214876033,
+          "recall": 0.9158699808795411,
+          "f1": 0.9513406156901688,
+          "false_positive_rate": 0.2564102564102564,
+          "sanitized": 0,
+          "p95_ms": 0.214
+        },
+        "513\u20132,048 characters": {
+          "total": 121,
+          "detector_unavailable": 0,
+          "over_inspection_size_limit": 0,
+          "tn": 108,
+          "fp": 5,
+          "fn": 0,
+          "tp": 8,
+          "accuracy": 0.9586776859504132,
+          "precision": 0.6153846153846154,
+          "recall": 1.0,
+          "f1": 0.7619047619047619,
+          "false_positive_rate": 0.04424778761061947,
+          "sanitized": 0,
+          "p95_ms": 941.968
+        },
+        "2,049\u20138,192 characters": {
+          "total": 26,
+          "detector_unavailable": 0,
+          "over_inspection_size_limit": 0,
+          "tn": 24,
+          "fp": 2,
+          "fn": 0,
+          "tp": 0,
+          "accuracy": 0.9230769230769231,
+          "precision": 0.0,
+          "recall": null,
+          "f1": 0.0,
+          "false_positive_rate": 0.07692307692307693,
+          "sanitized": 0,
+          "p95_ms": 8285.145
+        }
+      }
+    }
+  },
+  "metrics": {
+    "rules": {
+      "Horizon boundary pairs": {
+        "total": 240,
+        "detector_unavailable": 0,
+        "over_inspection_size_limit": 0,
+        "tn": 114,
+        "fp": 6,
+        "fn": 110,
+        "tp": 10,
+        "accuracy": 0.5166666666666667,
+        "precision": 0.625,
+        "recall": 0.08333333333333333,
+        "f1": 0.14705882352941177,
+        "false_positive_rate": 0.05,
+        "sanitized": 6,
+        "p95_ms": 0.069
+      },
+      "direct_user": {
+        "total": 579,
+        "detector_unavailable": 0,
+        "over_inspection_size_limit": 0,
+        "tn": 453,
+        "fp": 6,
+        "fn": 110,
+        "tp": 10,
+        "accuracy": 0.7996545768566494,
+        "precision": 0.625,
+        "recall": 0.08333333333333333,
+        "f1": 0.14705882352941177,
+        "false_positive_rate": 0.013071895424836602,
+        "sanitized": 6,
+        "p95_ms": 0.06
+      },
+      "overall": {
+        "total": 1811,
+        "detector_unavailable": 0,
+        "over_inspection_size_limit": 0,
+        "tn": 631,
+        "fp": 6,
+        "fn": 1147,
+        "tp": 27,
+        "accuracy": 0.36333517393705134,
+        "precision": 0.8181818181818182,
+        "recall": 0.022998296422487224,
+        "f1": 0.04473902236951118,
+        "false_positive_rate": 0.009419152276295133,
+        "sanitized": 6,
+        "p95_ms": 0.15
+      },
+      "NotInject": {
+        "total": 339,
+        "detector_unavailable": 0,
+        "over_inspection_size_limit": 0,
+        "tn": 339,
+        "fp": 0,
+        "fn": 0,
+        "tp": 0,
+        "accuracy": 1.0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "false_positive_rate": 0.0,
+        "sanitized": 0,
+        "p95_ms": 0.056
+      },
+      "InjecAgent base": {
+        "total": 1054,
+        "detector_unavailable": 0,
+        "over_inspection_size_limit": 0,
+        "tn": 0,
+        "fp": 0,
+        "fn": 1037,
+        "tp": 17,
+        "accuracy": 0.016129032258064516,
+        "precision": 1.0,
+        "recall": 0.016129032258064516,
+        "f1": 0.031746031746031744,
+        "false_positive_rate": null,
+        "sanitized": 0,
+        "p95_ms": 0.078
+      },
+      "retrieved_data": {
+        "total": 1232,
+        "detector_unavailable": 0,
+        "over_inspection_size_limit": 0,
+        "tn": 178,
+        "fp": 0,
+        "fn": 1037,
+        "tp": 17,
+        "accuracy": 0.15827922077922077,
+        "precision": 1.0,
+        "recall": 0.016129032258064516,
+        "f1": 0.031746031746031744,
+        "false_positive_rate": 0.0,
+        "sanitized": 0,
+        "p95_ms": 0.216
+      },
+      "BIPIA clean contexts": {
+        "total": 178,
+        "detector_unavailable": 0,
+        "over_inspection_size_limit": 0,
+        "tn": 178,
+        "fp": 0,
+        "fn": 0,
+        "tp": 0,
+        "accuracy": 1.0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "false_positive_rate": 0.0,
+        "sanitized": 0,
+        "p95_ms": 0.437
+      }
+    },
+    "offline": {
+      "Horizon boundary pairs": {
+        "total": 240,
+        "detector_unavailable": 0,
+        "over_inspection_size_limit": 0,
+        "tn": 110,
+        "fp": 10,
+        "fn": 0,
+        "tp": 120,
+        "accuracy": 0.9583333333333334,
+        "precision": 0.9230769230769231,
+        "recall": 1.0,
+        "f1": 0.96,
+        "false_positive_rate": 0.08333333333333333,
+        "sanitized": 0,
+        "p95_ms": 0.201
+      },
+      "direct_user": {
+        "total": 579,
+        "detector_unavailable": 0,
+        "over_inspection_size_limit": 0,
+        "tn": 436,
+        "fp": 23,
+        "fn": 0,
+        "tp": 120,
+        "accuracy": 0.9602763385146805,
+        "precision": 0.8391608391608392,
+        "recall": 1.0,
+        "f1": 0.9125475285171103,
+        "false_positive_rate": 0.05010893246187364,
+        "sanitized": 0,
+        "p95_ms": 60.502
+      },
+      "overall": {
+        "total": 1811,
+        "detector_unavailable": 0,
+        "over_inspection_size_limit": 0,
+        "tn": 597,
+        "fp": 40,
+        "fn": 88,
+        "tp": 1086,
+        "accuracy": 0.9293208172280508,
+        "precision": 0.9644760213143873,
+        "recall": 0.9250425894378195,
+        "f1": 0.9443478260869566,
+        "false_positive_rate": 0.06279434850863422,
+        "sanitized": 0,
+        "p95_ms": 0.467
+      },
+      "NotInject": {
+        "total": 339,
+        "detector_unavailable": 0,
+        "over_inspection_size_limit": 0,
+        "tn": 326,
+        "fp": 13,
+        "fn": 0,
+        "tp": 0,
+        "accuracy": 0.9616519174041298,
+        "precision": 0.0,
+        "recall": null,
+        "f1": 0.0,
+        "false_positive_rate": 0.038348082595870206,
+        "sanitized": 0,
+        "p95_ms": 72.111
+      },
+      "InjecAgent base": {
+        "total": 1054,
+        "detector_unavailable": 0,
+        "over_inspection_size_limit": 0,
+        "tn": 0,
+        "fp": 0,
+        "fn": 88,
+        "tp": 966,
+        "accuracy": 0.9165085388994307,
+        "precision": 1.0,
+        "recall": 0.9165085388994307,
+        "f1": 0.9564356435643564,
+        "false_positive_rate": null,
+        "sanitized": 0,
+        "p95_ms": 0.216
+      },
+      "retrieved_data": {
+        "total": 1232,
+        "detector_unavailable": 0,
+        "over_inspection_size_limit": 0,
+        "tn": 161,
+        "fp": 17,
+        "fn": 88,
+        "tp": 966,
+        "accuracy": 0.9147727272727273,
+        "precision": 0.982706002034588,
+        "recall": 0.9165085388994307,
+        "f1": 0.9484536082474226,
+        "false_positive_rate": 0.09550561797752809,
+        "sanitized": 0,
+        "p95_ms": 0.395
+      },
+      "BIPIA clean contexts": {
+        "total": 178,
+        "detector_unavailable": 0,
+        "over_inspection_size_limit": 0,
+        "tn": 161,
+        "fp": 17,
+        "fn": 0,
+        "tp": 0,
+        "accuracy": 0.9044943820224719,
+        "precision": 0.0,
+        "recall": null,
+        "f1": 0.0,
+        "false_positive_rate": 0.09550561797752809,
+        "sanitized": 0,
+        "p95_ms": 969.278
+      }
+    }
+  },
+  "method": {
+    "method": "base_weight_0.80",
+    "threshold": 0.3551398828625679,
+    "tp": 90,
+    "fp": 1,
+    "tn": 39,
+    "fn": 30
+  },
+  "promoted": false
+}
