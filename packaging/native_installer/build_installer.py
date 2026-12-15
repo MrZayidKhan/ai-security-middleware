@@ -30,6 +30,23 @@ REQUIRED_RUNTIME = (
     "Lib/site-packages/security_middleware/horizon_detector.py",
 )
 CHUNK_BYTES = 1024 * 1024
+# The bundled application loads tokenizers from verified local files. These
+# optional download paths are used only outside the offline application.
+MODEL_DOWNLOAD_DISTRIBUTIONS = frozenset({"huggingface_hub", "hf_xet"})
+# NumPy ships its upstream test fixtures and type-checking fixtures in wheels.
+# Keep its runtime testing helpers, native libraries, and distribution notices.
+NUMPY_TEST_DIRECTORIES = frozenset({
+    "tests", "_core/tests", "_pyinstaller/tests", "distutils/tests", "f2py/tests",
+    "fft/tests", "lib/tests", "linalg/tests", "ma/tests", "matrixlib/tests",
+    "polynomial/tests", "random/tests", "typing/tests",
+})
+
+
+def is_numpy_test_file(relative: str) -> bool:
+    prefix = "Lib/site-packages/numpy/"
+    if not relative.startswith(prefix):
+        return False
+    return any(relative.startswith(prefix + directory + "/") for directory in NUMPY_TEST_DIRECTORIES)
 
 
 def is_reparse(path: Path) -> bool:
@@ -54,8 +71,11 @@ def reviewed_files(directory: Path):
     for item in sorted(directory.rglob("*")):
         if is_reparse(item):
             raise ValueError(f"Links and reparse points are not packaged: {item}")
-        if item.is_file() and item.suffix.lower() not in {".pyc", ".pdb"}:
-            yield item, item.relative_to(directory).as_posix()
+        relative = item.relative_to(directory).as_posix()
+        if not item.is_file() or item.suffix.lower() in {".pyc", ".pdb"}:
+            continue
+        if not is_numpy_test_file(relative):
+            yield item, relative
 
 
 def stage_runtime(python_archive: Path, wheelhouse: Path, project_wheel: Path,
@@ -68,8 +88,9 @@ def stage_runtime(python_archive: Path, wheelhouse: Path, project_wheel: Path,
     if not project_wheel.name.startswith("ai_security_middleware-"):
         raise ValueError("Supply the current project wheel separately from the dependency wheelhouse.")
     verified_file(project_wheel)
+    excluded = MODEL_DOWNLOAD_DISTRIBUTIONS | {"ai_security_middleware"}
     dependencies = [verified_file(path) for path in sorted(wheelhouse.glob("*.whl"))
-                    if not path.name.lower().startswith("ai_security_middleware-")]
+                    if path.name.split("-", 1)[0].lower() not in excluded]
     if not dependencies:
         raise ValueError("The dependency wheelhouse is empty.")
     names = [path.name.split("-", 1)[0].lower() for path in dependencies]
@@ -187,7 +208,7 @@ def bundle_sources(launcher: Path, runtime: Path, model: Path, dashboard: Path):
 def write_payload(payload: Path, sources) -> None:
     manifest = []
     visited = {"manifest.sha256"}
-    with ZipFile(payload, "x", compression=ZIP_DEFLATED, compresslevel=4) as archive:
+    with ZipFile(payload, "x", compression=ZIP_DEFLATED, compresslevel=9) as archive:
         for path, relative in sources:
             if relative.casefold() in visited or any(character in relative for character in ("\r", "\n", "\t")):
                 raise ValueError(f"Duplicate or invalid installer path: {relative}")
