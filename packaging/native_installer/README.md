@@ -10,17 +10,27 @@ installation has no Python, Ollama, pip, or network setup steps.
 2. Select **Open Protected Send** when setup finishes, or open **Protected Send**
    from the **Prompt Security Middleware** folder in the Start menu. Open an
    existing conversation in Antigravity. The current launcher defaults to the
-   native composer and offers the overlay as an alternative. Rebuild older ZIPs
-   to include these changes. See [live verification](../../docs/LIVE_VERIFICATION.md).
+   native composer. Select **Start protection** before typing in Antigravity. See [live verification](../../docs/LIVE_VERIFICATION.md).
 3. Open **Security Dashboard** from the same Start menu folder to review decisions.
 
 The install folder is
 `%LOCALAPPDATA%\PromptSecurityMiddleware\ProtectedSend`. An update replaces only
-that install folder if it has the Protected Send setup marker. The separate
-`runtime_data` folder, including `security_events.db`, is kept.
+that install folder if it has the Protected Send setup marker. Each successful installation creates a fresh security database.
+Use **Uninstall Protected Send** from the Start menu to remove the application,
+its Gmail hook, and its local audit data.
 
 The installer is unsigned. Windows may use its unsigned-app protection prompt.
 Agent applications handle their own installation, login, and connectivity.
+
+To use Gmail protection, connect the official Gmail plugin in Antigravity,
+enable Gmail protection in Protected Send, and restart Antigravity. Use the
+[self-addressed checks](../../docs/GMAIL_INTEGRATION.md) to verify outbound
+blocking and approval before relying on the integration.
+
+In Security Dashboard, use the `middleware_forward` event filter to see
+`COMPOSER_ACCEPTED` or `UNCONFIRMED` events. Match the task ID to the inspection
+record. Composer acceptance means the verified draft was consumed by the
+bound editor. Check the chat transcript for the actual posted message.
 
 ## Build on Windows
 

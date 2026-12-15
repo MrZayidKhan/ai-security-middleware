@@ -18,6 +18,20 @@ namespace ProtectedSend
 
         internal async Task<Dictionary<string, string>> Inspect(string text, string target)
         {
+            return await Request(new { operation = "inspect", text = text, target = target },
+                                 TimeSpan.FromSeconds(text.Length <= 20000 ? 30 : 180));
+        }
+
+        internal async Task RecordDelivery(string target, bool accepted)
+        {
+            var result = await Request(new { operation = "delivery", target = target,
+                outcome = accepted ? "COMPOSER_ACCEPTED" : "UNCONFIRMED" }, TimeSpan.FromSeconds(5));
+            if (StatusText.Read(result, "state") != "recorded")
+                throw new IOException("The delivery event was not recorded.");
+        }
+
+        private async Task<Dictionary<string, string>> Request(object frame, TimeSpan timeout)
+        {
             if (process == null)
             {
                 var start = new ProcessStartInfo {
@@ -36,13 +50,12 @@ namespace ProtectedSend
                 Stop();
                 throw new IOException("The local detector stopped.");
             }
-            string line = json.Serialize(new { operation = "inspect", text = text, target = target });
+            string line = json.Serialize(frame);
             // The pipe is UTF-8 on the worker side. Explicitly escape non-ASCII characters
             // so the platform console encoding cannot alter the JSON payload.
             var ascii = new System.Text.StringBuilder();
             foreach (char c in line)
                 if (c <= 127) ascii.Append(c); else ascii.Append("\\u").Append(((int)c).ToString("x4"));
-            var timeout = TimeSpan.FromSeconds(text.Length <= 20000 ? 30 : 180);
             var reply = Exchange(process, ascii.ToString());
             try
             {

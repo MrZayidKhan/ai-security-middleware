@@ -78,7 +78,8 @@ class ConnectorService:
             raise ValueError("Inspection produced no valid text to submit.")
         return result
 
-    def _record(self, original: str, result: ContentInspectionResult, ticket: str | None = None) -> None:
+    def _record(self, original: str, result: ContentInspectionResult, ticket: str | None = None,
+                *, target: str | None = None) -> None:
         outcome = prompt_policy_outcome(result)
         details = {"origin": "protected_send", "content_decisions": [result.decision.value]}
         if result.decision != ContentDecision.PASS:
@@ -92,6 +93,7 @@ class ConnectorService:
             }
         self._audit.record(
             "middleware_inspection", "Protected Send prompt inspected.", details,
+            task_id=target,
             decision=outcome if result.decision == ContentDecision.HOLD_FOR_REVIEW else "RELEASED",
         )
 
@@ -136,13 +138,13 @@ class ConnectorService:
                 return self._uncertain("busy")
             result = self._check(text)
             if prompt_policy_outcome(result) != "UNCERTAIN":
-                self._record(text, result)
+                self._record(text, result, target=target)
                 return self._result(result)
             if not self._allow_review:
-                self._record(text, result)
+                self._record(text, result, target=target)
                 return {**self._uncertain("blocked"), "reason": result.reason}
             if len(self._pending) >= MAX_PENDING:
-                self._record(text, result)
+                self._record(text, result, target=target)
                 return self._uncertain("busy")
             ticket = uuid4().hex
             expires_at = int(time.time()) + REVIEW_SECONDS

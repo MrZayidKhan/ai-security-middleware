@@ -4,7 +4,9 @@ import argparse
 import json
 import sys
 from pathlib import Path
+from uuid import UUID
 
+from security_middleware.audit_log import AuditLog
 from security_middleware.connector_service import ConnectorService
 from security_middleware.content_protection import ContentInspector
 from security_middleware.horizon_detector import HorizonDetector, MAX_INPUT_CHARACTERS
@@ -12,10 +14,24 @@ from security_middleware.horizon_detector import HorizonDetector, MAX_INPUT_CHAR
 MAX_FRAME_BYTES = 2 * 1024 * 1024
 
 
-def reply(service, request):
+def reply(service, request, audit=None):
     if not isinstance(request, dict):
         raise ValueError("Invalid request.")
     operation = request.get("operation")
+    if operation == "delivery" and audit is not None:
+        if set(request) != {"operation", "target", "outcome"}:
+            raise ValueError("Invalid delivery fields.")
+        target = UUID(request["target"]).hex
+        outcome = request["outcome"]
+        reasons = {
+            "COMPOSER_ACCEPTED": "Antigravity consumed the approved draft.",
+            "UNCONFIRMED": "Protected Send could not confirm composer acceptance.",
+        }
+        if outcome not in reasons:
+            raise ValueError("Invalid delivery outcome.")
+        audit.record("middleware_forward", reasons[outcome], {"origin": "protected_send"},
+                     task_id=target, decision=outcome)
+        return {"state": "recorded"}
     fields = {"inspect": "text", "poll": "ticket", "cancel": "ticket"}
     if operation == "ping" and set(request) == {"operation"}:
         return {"state": "available"}
@@ -47,7 +63,7 @@ def main():
         if len(frame) > MAX_FRAME_BYTES:
             return 1
         try:
-            result = reply(service, json.loads(frame))
+            result = reply(service, json.loads(frame), AuditLog(args.audit_db))
         except Exception:
             result = {"state": "error", "reason": "Local inspection failed. Nothing was sent."}
         print(json.dumps(result), flush=True)

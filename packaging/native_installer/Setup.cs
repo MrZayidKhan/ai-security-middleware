@@ -64,6 +64,8 @@ internal static class Setup
         {
             ReadPayload(stage, progress);
             File.WriteAllText(Path.Combine(stage, MarkerFile), Marker, Encoding.UTF8);
+            var auditFolder = Path.Combine(parent, "runtime_data");
+            if (Directory.Exists(auditFolder)) VerifyFolder(auditFolder);
             if (updating)
             {
                 Directory.Move(install, backup);
@@ -82,6 +84,15 @@ internal static class Setup
         }
         if (backedUp && IsOwnedInstallation(backup))
             TryCleanOwnedFolder(parent, backup, ".protectedsend-backup-");
+        var audit = Path.Combine(parent, "runtime_data");
+        Directory.CreateDirectory(audit);
+        foreach (var suffix in new[] { "", "-wal", "-shm", "-journal" })
+            File.Delete(Path.Combine(audit, "security_events.db" + suffix));
+        var initialize = Process.Start(new ProcessStartInfo(Path.Combine(install, "runtime", "python.exe"),
+            "-I -c \"import sys; from pathlib import Path; from security_middleware.audit_log import initialize_audit_database; initialize_audit_database(Path(sys.argv[1]))\" \"" +
+            Path.Combine(audit, "security_events.db") + "\"") { UseShellExecute = false, CreateNoWindow = true });
+        initialize.WaitForExit();
+        if (initialize.ExitCode != 0) throw new IOException("Could not initialize the new audit database.");
     }
 
     private static void VerifyFolder(string path)
@@ -229,6 +240,8 @@ internal static class Setup
         var folder = Path.Combine(programs, "Prompt Security Middleware");
         Directory.CreateDirectory(folder);
         Shortcut(Path.Combine(folder, "Protected Send.lnk"), "ProtectedSend.exe", "");
+        var uninstall = Path.Combine(folder, "Uninstall Protected Send.cmd");
+        File.WriteAllText(uninstall, "@echo off\r\ncall \"" + Path.Combine(InstallPath, "Uninstall.cmd") + "\"\r\n");
         var database = Path.Combine(AppRoot, "runtime_data", "security_events.db");
         Shortcut(Path.Combine(folder, "Security Dashboard.lnk"), "security-dashboard.exe", "--db \"" + database + "\"");
         if (desktop)
@@ -285,7 +298,7 @@ internal sealed class InstallerForm : Form
             Text = "Install Protected Send", Dock = DockStyle.Fill, Font = new Font("Segoe UI", 21)
         });
         summary = new Label {
-            Text = "Installs the Protected Send overlay, local classifier, and Security Dashboard for your Windows account.\r\n\r\n" + Setup.InstallPath,
+            Text = "Installs native Antigravity composer protection, the local classifier, and Security Dashboard. Installation starts a fresh audit database.\r\n\r\n" + Setup.InstallPath,
             Dock = DockStyle.Fill, UseMnemonic = false
         };
         layout.Controls.Add(summary);
@@ -345,6 +358,8 @@ internal sealed class InstallerForm : Form
                 status.Text = "Installed. Shortcuts could not be created. You can open ProtectedSend.exe from the install folder.";
             }
             install.Text = "Open Protected Send";
+            if (MessageBox.Show(this, "Open Protected Send to start protection for Antigravity’s native composer?", "Protected Send setup complete", MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
+                BeginInvoke(new Action(() => InstallClick(sender, args)));
         }
         catch (Exception error)
         {
