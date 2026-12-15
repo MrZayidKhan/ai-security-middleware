@@ -54,7 +54,7 @@ def package(model_dir: Path, wheelhouse: Path, output: Path, python_version: str
     if output.suffix.lower() != '.zip' or output.exists():
         raise ValueError('Output must be a new .zip file')
     output.parent.mkdir(parents=True, exist_ok=True)
-    with zipfile.ZipFile(output, 'x', compression=zipfile.ZIP_DEFLATED) as bundle:
+    with zipfile.ZipFile(output, 'x', compression=zipfile.ZIP_DEFLATED, compresslevel=9) as bundle:
         bundle.writestr('python-version.txt', python_version)
         bundle.write(ROOT / 'README.md', 'README.md')
         bundle.write(ROOT / 'rust-dashboard' / 'README.md', 'DASHBOARD_README.md')
