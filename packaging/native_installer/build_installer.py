@@ -165,7 +165,16 @@ def bundle_sources(launcher: Path, runtime: Path, model: Path, dashboard: Path):
     verified_file(runtime / "Lib" / "site-packages" / "security_middleware" / "overlay_worker.py")
     yield verified_file(dashboard), "security-dashboard.exe"
     yield executable, "ProtectedSend.exe"
-    for name in ('GMAIL_INTEGRATION.md', 'ACCURACY_TARGET.md'):
+    # Include the linked reports so the installed guides work offline.
+    for name in (
+        'GMAIL_INTEGRATION.md', 'ACCURACY_TARGET.md', 'ACCURACY_LIMIT_PROOF.md',
+        'LIVE_VERIFICATION.md', 'LIVE_GMAIL_TESTS.md', 'CLI_NATIVE_REPAIR.md',
+        'email_fixture_preflight.json', 'live_gmail_injection_suite.json',
+        'live_antigravity_hook_verification.json', 'live_gmail_probe.json',
+        'native_install_update.json', 'native_sanitizer_worker_check.json',
+        'neural_channel_calibration.json', 'neural_fusion_experiment.json',
+        'updated_horizon_candidate.json', 'updated_horizon_fixed_ensemble.json',
+    ):
         yield verified_file(HERE.parents[1] / 'docs' / name), f'docs/{name}'
     for file, relative in reviewed_files(runtime):
         yield file, f"runtime/{relative}"
