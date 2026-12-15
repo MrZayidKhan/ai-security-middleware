@@ -30,6 +30,9 @@ REQUIRED_RUNTIME = (
     "Lib/site-packages/security_middleware/horizon_detector.py",
 )
 CHUNK_BYTES = 1024 * 1024
+# The bundled application loads tokenizers from verified local files. These
+# optional download paths are used only outside the offline application.
+MODEL_DOWNLOAD_DISTRIBUTIONS = frozenset({"huggingface_hub", "hf_xet"})
 # NumPy ships its upstream test fixtures and type-checking fixtures in wheels.
 # Keep its runtime testing helpers, native libraries, and distribution notices.
 NUMPY_TEST_DIRECTORIES = frozenset({
@@ -85,8 +88,9 @@ def stage_runtime(python_archive: Path, wheelhouse: Path, project_wheel: Path,
     if not project_wheel.name.startswith("ai_security_middleware-"):
         raise ValueError("Supply the current project wheel separately from the dependency wheelhouse.")
     verified_file(project_wheel)
+    excluded = MODEL_DOWNLOAD_DISTRIBUTIONS | {"ai_security_middleware"}
     dependencies = [verified_file(path) for path in sorted(wheelhouse.glob("*.whl"))
-                    if not path.name.lower().startswith("ai_security_middleware-")]
+                    if path.name.split("-", 1)[0].lower() not in excluded]
     if not dependencies:
         raise ValueError("The dependency wheelhouse is empty.")
     names = [path.name.split("-", 1)[0].lower() for path in dependencies]

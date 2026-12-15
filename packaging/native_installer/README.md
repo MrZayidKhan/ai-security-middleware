@@ -67,8 +67,9 @@ the replacement, keep the current installer and the offline rebuild inputs.
 The installer already contains a compressed payload, so distributing it inside
 another ZIP creates a second copy with little size benefit. The native payload
 skips NumPy's upstream test directories while keeping its runtime helpers,
-native libraries, and notices. Both Horizon models and their checksums are
-preserved. Generated files in `dist` stay local.
+native libraries, and notices. Setup also omits Hugging Face download clients
+because the application loads its tokenizers from local files. Both Horizon
+models and their checksums are preserved. Generated files in `dist` stay local.
 
 The build runs offline model inference with the bundled interpreter, checks
 that the sanitizer returns the exact cleaned support-ticket text and preserves
