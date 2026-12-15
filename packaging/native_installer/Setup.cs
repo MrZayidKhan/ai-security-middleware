@@ -30,7 +30,7 @@ internal static class Setup
         }
         if (args.Length == 1 && args[0] == "--verify-install")
         {
-            var temporary = Path.Combine(Path.GetTempPath(), "protected-send-check-" + Guid.NewGuid().ToString("N"));
+            var temporary = Path.Combine(Path.GetTempPath(), "ps-" + Guid.NewGuid().ToString("N").Substring(0, 12));
             try { InstallAt(temporary, null); return 0; }
             catch (Exception error) { Console.Error.WriteLine(error.Message); return 1; }
             finally { if (Directory.Exists(temporary)) Directory.Delete(temporary, true); }
@@ -72,8 +72,9 @@ internal static class Setup
         if (updating && !IsOwnedInstallation(install))
             throw new IOException("This location already contains a folder that Protected Send setup did not create.");
 
-        var stage = Path.Combine(parent, ".protectedsend-stage-" + Guid.NewGuid().ToString("N"));
-        var backup = Path.Combine(parent, ".protectedsend-backup-" + Guid.NewGuid().ToString("N"));
+        var id = Guid.NewGuid().ToString("N").Substring(0, 12);
+        var stage = Path.Combine(parent, ".ps-stage-" + id);
+        var backup = Path.Combine(parent, ".ps-backup-" + id);
         Directory.CreateDirectory(stage);
         bool backedUp = false;
         bool deployed = false;
@@ -106,10 +107,10 @@ internal static class Setup
         }
         finally
         {
-            TryCleanOwnedFolder(parent, stage, ".protectedsend-stage-");
+            TryCleanOwnedFolder(parent, stage, ".ps-stage-");
         }
         if (backedUp && IsOwnedInstallation(backup))
-            TryCleanOwnedFolder(parent, backup, ".protectedsend-backup-");
+            TryCleanOwnedFolder(parent, backup, ".ps-backup-");
     }
 
     private static void VerifyStagedApplication(string stage)
