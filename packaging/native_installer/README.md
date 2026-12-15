@@ -63,8 +63,12 @@ From the repository root:
     .\.venv\Scripts\python.exe packaging/native_installer/build_installer.py build --launcher-dir dist/installer-build-inputs/launcher --runtime-dir dist/installer-build-inputs/runtime --model-dir models/pretrained/horizon-ensemble --dashboard PATH_TO_DASHBOARD_EXE --output dist/protected-send-current/Protected-Send-Setup-Windows-x64.exe
 
 Use a new runtime and installer output path for each rebuild. After verifying
-the replacement, keep the current installer, the offline rebuild inputs, and
-the all-in-one ZIP if needed. Generated files in `dist` stay local.
+the replacement, keep the current installer and the offline rebuild inputs.
+The installer already contains a compressed payload, so distributing it inside
+another ZIP creates a second copy with little size benefit. The native payload
+skips NumPy's upstream test directories while keeping its runtime helpers,
+native libraries, and notices. Both Horizon models and their checksums are
+preserved. Generated files in `dist` stay local.
 
 The build runs offline model inference with the bundled interpreter, checks
 that the sanitizer returns the exact cleaned support-ticket text and preserves

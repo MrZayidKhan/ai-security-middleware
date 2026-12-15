@@ -30,6 +30,20 @@ REQUIRED_RUNTIME = (
     "Lib/site-packages/security_middleware/horizon_detector.py",
 )
 CHUNK_BYTES = 1024 * 1024
+# NumPy ships its upstream test fixtures and type-checking fixtures in wheels.
+# Keep its runtime testing helpers, native libraries, and distribution notices.
+NUMPY_TEST_DIRECTORIES = frozenset({
+    "tests", "_core/tests", "_pyinstaller/tests", "distutils/tests", "f2py/tests",
+    "fft/tests", "lib/tests", "linalg/tests", "ma/tests", "matrixlib/tests",
+    "polynomial/tests", "random/tests", "typing/tests",
+})
+
+
+def is_numpy_test_file(relative: str) -> bool:
+    prefix = "Lib/site-packages/numpy/"
+    if not relative.startswith(prefix):
+        return False
+    return any(relative.startswith(prefix + directory + "/") for directory in NUMPY_TEST_DIRECTORIES)
 
 
 def is_reparse(path: Path) -> bool:
@@ -54,8 +68,11 @@ def reviewed_files(directory: Path):
     for item in sorted(directory.rglob("*")):
         if is_reparse(item):
             raise ValueError(f"Links and reparse points are not packaged: {item}")
-        if item.is_file() and item.suffix.lower() not in {".pyc", ".pdb"}:
-            yield item, item.relative_to(directory).as_posix()
+        relative = item.relative_to(directory).as_posix()
+        if not item.is_file() or item.suffix.lower() in {".pyc", ".pdb"}:
+            continue
+        if not is_numpy_test_file(relative):
+            yield item, relative
 
 
 def stage_runtime(python_archive: Path, wheelhouse: Path, project_wheel: Path,
@@ -187,7 +204,7 @@ def bundle_sources(launcher: Path, runtime: Path, model: Path, dashboard: Path):
 def write_payload(payload: Path, sources) -> None:
     manifest = []
     visited = {"manifest.sha256"}
-    with ZipFile(payload, "x", compression=ZIP_DEFLATED, compresslevel=4) as archive:
+    with ZipFile(payload, "x", compression=ZIP_DEFLATED, compresslevel=9) as archive:
         for path, relative in sources:
             if relative.casefold() in visited or any(character in relative for character in ("\r", "\n", "\t")):
                 raise ValueError(f"Duplicate or invalid installer path: {relative}")
