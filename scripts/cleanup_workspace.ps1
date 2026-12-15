@@ -4,7 +4,7 @@ $workspaceRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..')).TrimEnd(
 $workspacePrefix = $workspaceRoot + '\'
 $results = [Collections.Generic.List[object]]::new()
 
-function Assert-WorkspaceTarget([string]$Path) {
+function Assert-WorkspaceTarget([string]$Path, [switch]$Shallow) {
     $absolute = [IO.Path]::GetFullPath($Path)
     if (-not $absolute.StartsWith($workspacePrefix, [StringComparison]::OrdinalIgnoreCase)) {
         throw "Cleanup target escapes workspace: $absolute"
@@ -19,7 +19,7 @@ function Assert-WorkspaceTarget([string]$Path) {
     }
     $item = Get-Item -LiteralPath $absolute -Force
     if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Reparse points are not cleanup targets.' }
-    if ($item.PSIsContainer) {
+    if ($item.PSIsContainer -and -not $Shallow) {
         $links = @(Get-ChildItem -LiteralPath $absolute -Recurse -Force -Attributes ReparsePoint)
         if ($links.Count) { throw 'Cleanup target contains a reparse point.' }
         $gitMetadata = @(Get-ChildItem -LiteralPath $absolute -Recurse -Force -Filter '.git')
@@ -64,6 +64,7 @@ foreach ($pair in $copies) {
 $targets = @(
     'rust-dashboard\target', '.pytest_cache',
     'dist\ensemble-launcher', 'dist\ensemble-runtime', 'dist\ensemble-wheel', 'dist\live-verification-launcher',
+    'dist\release-work', 'dist\current-windows',
     'models\candidates', 'models\pretrained\horizon-small-updated-candidate',
     'runtime_data\gateway-wheel-aefc1f71b51e473eb54647a2950d4371',
     'runtime_data\package-smoke-52b590f936654055980b6a279be19ed7',
@@ -71,6 +72,36 @@ $targets = @(
     'runtime_data\pr-series', 'runtime_data\pytest-live-mail-final', 'runtime_data\pytest-mail-scope-live',
     'runtime_data\test-ensemble-setup-fix', 'runtime_data\test-evaluation-provenance', 'runtime_data\test-live-scopes'
 )
+$baseModel = Join-Path $workspaceRoot 'models\pretrained\horizon-base-candidate\model_quantized.onnx'
+if ((Test-Path -LiteralPath $baseModel) -and
+    (Get-FileHash -LiteralPath (Assert-WorkspaceTarget $baseModel) -Algorithm SHA256).Hash -eq
+        '2a54630d9292ab0b08f9bceebae997aff1247440128957323af6f4a83f147d59') {
+    foreach ($part in Get-ChildItem -LiteralPath (Split-Path -Parent $baseModel) -File -Filter 'model_quantized.onnx.partial.*') {
+        if ($part.Name -match '^model_quantized\.onnx\.partial\.\d+$') {
+            $targets += $part.FullName.Substring($workspacePrefix.Length)
+        }
+    }
+}
+
+# Keep the current distribution ZIP. Remove its loose installer only after
+# hashing the embedded copy and confirming that both are identical.
+$currentZip = Join-Path $workspaceRoot 'dist\native-only\Prompt-Security-Windows-x64.zip'
+$currentExe = Join-Path $workspaceRoot 'dist\native-only\Protected-Send-Setup-Windows-x64.exe'
+if ((Test-Path -LiteralPath $currentZip) -and (Test-Path -LiteralPath $currentExe)) {
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $zip = [IO.Compression.ZipFile]::OpenRead((Assert-WorkspaceTarget $currentZip))
+    try {
+        $entry = $zip.GetEntry((Split-Path -Leaf $currentExe))
+        if ($null -ne $entry) {
+            $stream = $entry.Open()
+            try { $embedded = (Get-FileHash -InputStream $stream -Algorithm SHA256).Hash }
+            finally { $stream.Dispose() }
+            if ($embedded -eq (Get-FileHash -LiteralPath (Assert-WorkspaceTarget $currentExe)).Hash) {
+                $targets += 'dist\native-only\Protected-Send-Setup-Windows-x64.exe'
+            }
+        }
+    } finally { $zip.Dispose() }
+}
 foreach ($scope in @('security_middleware','scripts','tests','packaging','integrations')) {
     $directory = Join-Path $workspaceRoot $scope
     foreach ($cache in @(Get-ChildItem -LiteralPath $directory -Directory -Recurse -Force -Filter '__pycache__')) {
@@ -98,6 +129,11 @@ if ($Apply) {
         ReclaimedBytes=[long](($results | Where-Object Status -in @('removed','blocked-or-partial') | Measure-Object Bytes -Sum).Sum)
         Items=@($results)
     }
-    $report | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $workspaceRoot 'docs\cleanup_report.json') -Encoding utf8
+    $reportDirectory = Join-Path $workspaceRoot 'runtime_data'
+    New-Item -ItemType Directory -Path $reportDirectory -Force | Out-Null
+    $null = Assert-WorkspaceTarget $reportDirectory -Shallow
+    $reportPath = Join-Path $reportDirectory 'cleanup-report.json'
+    if (Test-Path -LiteralPath $reportPath) { $null = Assert-WorkspaceTarget $reportPath }
+    $report | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $reportPath -Encoding utf8
 }
 $results | Format-Table Path,Status,Bytes -AutoSize
