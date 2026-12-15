@@ -4,7 +4,6 @@ import json
 import random
 import sys
 import argparse
-from time import perf_counter
 import numpy as np
 from train_candidates import ROOT,load,metrics
 sys.path.insert(0,str(ROOT))

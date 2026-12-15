@@ -1,0 +1,159 @@
+{
+  "Applied": true,
+  "CreatedUtc": "2026-12-14T17:07:53.3759953Z",
+  "ReclaimedBytes": 4922364868,
+  "Items": [
+    {
+      "Path": "dist\\dashboard\\security-dashboard.exe",
+      "Status": "retain-verified-copy",
+      "Bytes": 0,
+      "Detail": "rust-dashboard\\target\\x86_64-pc-windows-msvc\\release\\security-dashboard.exe"
+    },
+    {
+      "Path": "dist\\native-launcher\\ProtectedSend.exe",
+      "Status": "retain-verified-copy",
+      "Bytes": 0,
+      "Detail": "dist\\live-verification-launcher\\ProtectedSend.exe"
+    },
+    {
+      "Path": "data\\processed\\e06f9626dc214338093993e1ac7a6bc687b1a555_regression_scores.json",
+      "Status": "retain-verified-copy",
+      "Bytes": 0,
+      "Detail": "models\\pretrained\\horizon-small-updated-candidate\\regression_scores.json"
+    },
+    {
+      "Path": "rust-dashboard\\target",
+      "Status": "removed",
+      "Bytes": 4581295942,
+      "Detail": ""
+    },
+    {
+      "Path": ".pytest_cache",
+      "Status": "blocked-or-partial",
+      "Bytes": 0,
+      "Detail": "Access to the path 'D:\\Mini_project\\ai-security-middleware\\.pytest_cache' is denied."
+    },
+    {
+      "Path": "dist\\ensemble-launcher",
+      "Status": "removed",
+      "Bytes": 77824,
+      "Detail": ""
+    },
+    {
+      "Path": "dist\\ensemble-runtime",
+      "Status": "blocked-or-partial",
+      "Bytes": 0,
+      "Detail": "Access to the path 'D:\\Mini_project\\ai-security-middleware\\dist\\ensemble-runtime' is denied."
+    },
+    {
+      "Path": "dist\\ensemble-wheel",
+      "Status": "removed",
+      "Bytes": 63030,
+      "Detail": ""
+    },
+    {
+      "Path": "dist\\live-verification-launcher",
+      "Status": "removed",
+      "Bytes": 79360,
+      "Detail": ""
+    },
+    {
+      "Path": "models\\candidates",
+      "Status": "removed",
+      "Bytes": 10798658,
+      "Detail": ""
+    },
+    {
+      "Path": "models\\pretrained\\horizon-small-updated-candidate",
+      "Status": "removed",
+      "Bytes": 303010246,
+      "Detail": ""
+    },
+    {
+      "Path": "runtime_data\\gateway-wheel-aefc1f71b51e473eb54647a2950d4371",
+      "Status": "removed",
+      "Bytes": 517935,
+      "Detail": ""
+    },
+    {
+      "Path": "runtime_data\\package-smoke-52b590f936654055980b6a279be19ed7",
+      "Status": "removed",
+      "Bytes": 24015128,
+      "Detail": ""
+    },
+    {
+      "Path": "runtime_data\\standalone-smoke-0bb29a3eacf144abbd9a41830bb6cfb3",
+      "Status": "removed",
+      "Bytes": 13432,
+      "Detail": ""
+    },
+    {
+      "Path": "runtime_data\\pr-series",
+      "Status": "blocked-or-partial",
+      "Bytes": 0,
+      "Detail": "Access to the path 'D:\\Mini_project\\ai-security-middleware\\runtime_data\\pr-series\\checkouts\\01\\.test-temp' is denied."
+    },
+    {
+      "Path": "runtime_data\\pytest-live-mail-final",
+      "Status": "removed",
+      "Bytes": 1183736,
+      "Detail": ""
+    },
+    {
+      "Path": "runtime_data\\pytest-mail-scope-live",
+      "Status": "removed",
+      "Bytes": 12288,
+      "Detail": ""
+    },
+    {
+      "Path": "runtime_data\\test-ensemble-setup-fix",
+      "Status": "blocked-or-partial",
+      "Bytes": 0,
+      "Detail": "Access to the path 'D:\\Mini_project\\ai-security-middleware\\runtime_data\\test-ensemble-setup-fix' is denied."
+    },
+    {
+      "Path": "runtime_data\\test-evaluation-provenance",
+      "Status": "blocked-or-partial",
+      "Bytes": 0,
+      "Detail": "Access to the path 'D:\\Mini_project\\ai-security-middleware\\runtime_data\\test-evaluation-provenance' is denied."
+    },
+    {
+      "Path": "runtime_data\\test-live-scopes",
+      "Status": "blocked-or-partial",
+      "Bytes": 0,
+      "Detail": "Access to the path 'D:\\Mini_project\\ai-security-middleware\\runtime_data\\test-live-scopes' is denied."
+    },
+    {
+      "Path": "security_middleware\\__pycache__",
+      "Status": "removed",
+      "Bytes": 309534,
+      "Detail": ""
+    },
+    {
+      "Path": "scripts\\__pycache__",
+      "Status": "removed",
+      "Bytes": 358819,
+      "Detail": ""
+    },
+    {
+      "Path": "tests\\__pycache__",
+      "Status": "removed",
+      "Bytes": 607119,
+      "Detail": ""
+    },
+    {
+      "Path": "packaging\\__pycache__",
+      "Status": "removed",
+      "Bytes": 21817,
+      "Detail": ""
+    }
+  ],
+  "Verification": {
+    "PythonSourceParsePassed": true,
+    "NativeLauncherSelfTestExit": 0,
+    "FocusedReviewTestsPassed": 8,
+    "PythonTestsPassed": 242,
+    "GitHubPushed": false,
+    "DashboardAuditSummaryPassed": true
+  }
+}

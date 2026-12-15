@@ -57,6 +57,21 @@ def test_mail_send_always_requires_fresh_host_approval(tmp_path):
     assert result['decision'] == 'force_ask'
 
 
+def test_gmail_auth_error_releases_only_fixed_notice_without_oauth_state(tmp_path):
+    database = tmp_path / 'audit.db'
+    initialize_audit_database(database)
+    payload = dict(hookEventName='PostToolUse', toolCall=dict(name='run_command',
+        args=dict(CommandLine='gmail readonly search "unique-test" --max 1')),
+        result='Command exited with code 1.\nsearching: googleapi: got HTTP response code 401 '
+               'gmail/google needs authentication https://example.test/?state=PRIVATE-OAUTH-STATE')
+    output = process_event(payload, 'gmail', ['readonly.search'], [], None,
+                           AuditLog(database), 'gmail-cli')
+    assert 'Gmail sign-in required' in output['overwriteResult']
+    assert 'PRIVATE-OAUTH-STATE' not in output['overwriteResult']
+    assert 'http' not in output['overwriteResult']
+    assert 'requires sign-in' in AuditLog(database).recent()[0].reason
+
+
 def test_resources_cannot_bypass_configured_server_allowlist():
     payload = dict(hookEventName='PreToolUse', toolCall=dict(name='read_resource',
                     args=dict(ServerName='mail', Uri='mail://inbox')))

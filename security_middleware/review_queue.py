@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 from enum import Enum
 from pathlib import Path
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
 from security_middleware.content_protection import (ContentEnvelope, ContentInspectionResult,
     OriginTrust, DataSensitivity)

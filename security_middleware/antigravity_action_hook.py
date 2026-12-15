@@ -30,6 +30,13 @@ def resolve_call(payload, server, transport='mcp'):
             return None, None
         if args.get('IsDaemon') is True:
             raise ValueError('Background Gmail commands are outside the screened return boundary')
+        original_command = command
+        account = None
+        selector = re.fullmatch(
+            r'''[ \t]*\$env:AGY_ACCOUNT[ \t]*=[ \t]*(["'])([A-Za-z0-9._+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,})\1[ \t]*;[ \t]*(gmail(?:\.exe)?[ \t]+[^\r\n]+)''',
+            command, re.IGNORECASE)
+        if selector:
+            account, command = selector.group(2), selector.group(3)
         # Accept one literal invocation through the agent's registered Gmail CLI.
         # Shell programs, scripts, substitutions, pipelines and body files cannot
         # be safely reviewed as a single mail operation at this boundary.
@@ -40,7 +47,7 @@ def resolve_call(payload, server, transport='mcp'):
             raise ValueError('Use the agent-owned bare Gmail command')
         if any(word.split('=', 1)[0].lower() in {'--body-file', '--attachment', '--attachments'} for word in words):
             raise ValueError('File-backed mail content requires a separately screened attachment boundary')
-        free_text = []
+        free_text, flags, positional = [], {}, []
         value_flags = {'--to', '--cc', '--bcc', '--subject', '--body', '--max', '--message',
                        '--thread', '--page-token', '--page_token', '--timezone', '--id'}
         boolean_flags = {'--json', '--md'}
@@ -49,28 +56,38 @@ def resolve_call(payload, server, transport='mcp'):
             token = words[index]
             if token == '--':
                 # Remaining positional arguments are literal Gmail search/ID syntax.
+                positional.extend(words[index + 1:])
                 break
             if token.startswith('--'):
                 flag, equal, value = token.partition('=')
                 if flag in boolean_flags and not equal:
+                    if flag in flags:
+                        raise ValueError('Duplicate Gmail flag')
+                    flags[flag] = True
                     index += 1
                     continue
                 if flag not in value_flags:
                     raise ValueError('Unsupported Gmail flag at this screening boundary')
+                if flag in flags:
+                    raise ValueError('Duplicate Gmail flag')
                 if not equal:
                     index += 1
                     if index >= len(words) or words[index].startswith('--'):
                         raise ValueError('Missing Gmail flag value')
                     value = words[index]
+                flags[flag] = value
                 if flag in {'--body', '--subject'}:
                     if value == '-':
                         raise ValueError('Unscreened standard-input mail bodies are not supported')
                     free_text.append(value)
+            else:
+                positional.append(token)
             index += 1
         # Do not classify shell syntax or Gmail query operators as natural-language
         # prompt instructions. The action allowlist and literal parser own those;
         # neural screening covers outgoing prose and all returned mail text.
-        return words[1] + '.' + words[2], dict(command=command, inspection_text='\n'.join(free_text))
+        return words[1] + '.' + words[2], dict(command=original_command, account=account,
+                                               inspection_text='\n'.join(free_text), flags=flags, positional=positional)
     if name in {'call_mcp_tool', 'list_resources', 'read_resource'}:
         if not isinstance(args, dict) or not isinstance(args.get('ServerName'), str):
             raise ValueError('Missing MCP server identity')
@@ -87,7 +104,7 @@ def resolve_call(payload, server, transport='mcp'):
     return name, args
 
 
-def decide(payload, server, read, write, inspect_arguments, transport='mcp'):
+def decide(payload, server, read, write, inspect_arguments, transport='mcp', test_scope=None):
     if not isinstance(payload, dict) or payload.get("hookEventName") != "PreToolUse":
         return "deny", "Invalid action hook event."
     try:
@@ -98,6 +115,12 @@ def decide(payload, server, read, write, inspect_arguments, transport='mcp'):
         return "allow", OUTSIDE_SCOPE
     if name not in read and name not in write:
         return "deny", "Mail action is outside the configured allowlist."
+    if test_scope is not None:
+        from security_middleware.mail_test_scope import enforce_scope
+        try:
+            enforce_scope(name, args, test_scope)
+        except ValueError as error:
+            return 'deny', str(error)
     content = args.get('inspection_text', '') if transport == 'gmail-cli' and 'inspection_text' in args else json.dumps(args, ensure_ascii=False)
     if args and content and not inspect_arguments(content):
         return "deny", "Mail action arguments did not pass local injection screening."
@@ -114,7 +137,7 @@ def inspect_content(content, inspector):
     ))
 
 
-def process_event(payload, server, read, write, inspector, audit, transport='mcp'):
+def process_event(payload, server, read, write, inspector, audit, transport='mcp', test_scope=None):
     """Host executes mail; this process only supplies policy and replacement text."""
     event = payload.get('hookEventName') if isinstance(payload, dict) else None
     evidence = {}
@@ -123,17 +146,31 @@ def process_event(payload, server, read, write, inspector, audit, transport='mcp
             result = inspect_content(text, inspector)
             evidence['argument_screening'] = result.decision.value
             return result.decision == ContentDecision.PASS
-        decision, reason = decide(payload, server, read, write, screen, transport)
+        decision, reason = decide(payload, server, read, write, screen, transport, test_scope)
         response = dict(decision=decision, reason=reason)
     elif event == 'PostToolUse':
-        name, _ = resolve_call(payload, server, transport)
+        name, arguments = resolve_call(payload, server, transport)
         if name is None:
             return {}
+        if test_scope is not None:
+            from security_middleware.mail_test_scope import enforce_scope
+            try:
+                enforce_scope(name, arguments, test_scope)
+            except ValueError:
+                audit.record('mail_content_inspection', 'Out-of-scope test output withheld.', {}, decision='UNCERTAIN')
+                return {'overwriteResult': WITHHELD}
         if name not in read and name not in write:
             decision, reason, response = 'deny', 'Unconfigured mail output withheld.', {'overwriteResult': WITHHELD}
         elif not isinstance(payload.get('result'), str):
             decision, reason, response = ('deny', 'Host did not provide mail text for screening. '
                 'Antigravity App 2.38.0+ is required.', {'overwriteResult': WITHHELD})
+        elif (transport == 'gmail-cli' and payload['result'].startswith('Command exited with code 1.')
+              and 'got HTTP response code 401' in payload['result']
+              and 'gmail/google needs authentication' in payload['result']):
+            # Do not expose opaque OAuth state or classify the host's sign-in
+            # error as mail. This fixed notice grants no action or content access.
+            decision, reason, response = ('deny', 'Agent-owned Gmail plugin requires sign-in.',
+                {'overwriteResult': '[Gmail sign-in required. Connect the official Gmail plugin in this Antigravity session before retrying. No email content was released.]'})
         elif not payload['result']:
             decision, reason, response = 'allow', 'Empty mail output.', {}
         else:
@@ -176,12 +213,14 @@ def main():
     args = parser.parse_args()
     payload = None
     transport = 'mcp'
+    test_scope = None
     try:
         if args.policy:
             from security_middleware.gmail_hooks import load_policy
             policy = load_policy(args.policy)
             args.server, args.read, args.write = policy['server'], policy['read_tools'], policy['write_tools']
             transport = policy.get('transport', 'mcp')
+            test_scope = policy.get('test_scope')
         if not args.server or set(args.read) & set(args.write):
             raise ValueError('Provide a server with disjoint read/write tools')
         limit = 2 * 1024 * 1024
@@ -198,7 +237,7 @@ def main():
         inspector = ContentInspector(detector=HorizonDetector.from_advisory_profile(args.model_dir),
             classify_sanitized_text=True, mark_redactions=False, max_content_characters=MAX_INPUT_CHARACTERS)
         initialize_audit_database(args.audit_db)
-        response = process_event(payload, args.server, args.read, args.write, inspector, AuditLog(args.audit_db), transport)
+        response = process_event(payload, args.server, args.read, args.write, inspector, AuditLog(args.audit_db), transport, test_scope)
     except Exception:
         response = ({'overwriteResult': WITHHELD} if isinstance(payload, dict) and payload.get('hookEventName') == 'PostToolUse'
                     else {'decision': 'deny', 'reason': 'Mail action policy could not complete.'})

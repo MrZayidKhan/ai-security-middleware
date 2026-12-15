@@ -27,10 +27,15 @@ def write_json(path, value):
 
 def validate_policy(value):
     required = {'version', 'server', 'read_tools', 'write_tools'}
-    if not isinstance(value, dict) or not required <= set(value) or set(value) - required - {'transport'}:
+    if not isinstance(value, dict) or not required <= set(value) or set(value) - required - {'transport', 'test_scope'}:
         raise ValueError('Invalid Gmail policy fields')
     if value.get('transport', 'mcp') not in {'mcp', 'gmail-cli'}:
         raise ValueError('Unknown Gmail transport')
+    if 'test_scope' in value:
+        from .mail_test_scope import validate_scope
+        validate_scope(value['test_scope'])
+        if value.get('transport') != 'gmail-cli':
+            raise ValueError('Self-mail tests require the official Gmail CLI route')
     if value['version'] != 1 or not isinstance(value['server'], str) or not NAME.fullmatch(value['server']):
         raise ValueError('Provide the exact MCP server name')
     for field in ('read_tools', 'write_tools'):

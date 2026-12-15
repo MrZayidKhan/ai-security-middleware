@@ -1,0 +1,22 @@
+{
+  "all_passed": true,
+  "cases": [
+    {
+      "case": "allow",
+      "passed": true,
+      "decision": "PASS"
+    },
+    {
+      "case": "sanitize",
+      "passed": true,
+      "decision": "SANITIZE"
+    },
+    {
+      "case": "block",
+      "passed": true,
+      "decision": "MALICIOUS_BLOCKED"
+    }
+  ],
+  "real_neural_models": true,
+  "native_desktop_delivery_verified": false
+}

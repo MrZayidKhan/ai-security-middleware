@@ -9,7 +9,9 @@ installation has no Python, Ollama, pip, or network setup steps.
 1. Run the installer and click **Install**.
 2. Select **Open Protected Send** when setup finishes, or open **Protected Send**
    from the **Prompt Security Middleware** folder in the Start menu. Open an
-   existing conversation in Antigravity and write your prompt in the overlay.
+   existing conversation in Antigravity. The current launcher defaults to the
+   native composer and offers the overlay as an alternative. Rebuild older ZIPs
+   to include these changes. See [live verification](../../docs/LIVE_VERIFICATION.md).
 3. Open **Security Dashboard** from the same Start menu folder to review decisions.
 
 The install folder is

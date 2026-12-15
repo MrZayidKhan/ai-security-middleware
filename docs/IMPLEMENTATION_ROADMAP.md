@@ -1,6 +1,10 @@
 # Implementation Roadmap
 
+> **14 December 2026 local checkpoint:** CLI 1.5.30 passed real host allow/block/output-replacement checks. Eight real self-email tests and three threaded reply readbacks are verified. Native composer repairs are installed; desktop delivery is still awaiting live acceptance. See [current verification status](LIVE_VERIFICATION.md). Changes are not pushed.
+
 ## Current position
+
+The bounded live Gmail workflow is now tested on eight real self-addressed messages, including a sanitized source followed by a clean threaded reply. One benign false positive remains. The [current remaining-work assessment](LIVE_GMAIL_TESTS.md#remaining-project-work) covers classifier quality, native desktop acceptance, wider action containment and final application packaging.
 
 New Windows packages now use the development-selected Small/Base ensemble.
 The full rules-plus-ensemble regression measures 92.93% accuracy and 96.45%

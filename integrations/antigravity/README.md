@@ -1,5 +1,7 @@
 # Antigravity integration
 
+> **14 December 2026 local checkpoint:** CLI 1.5.30 passed real host allow/block/output-replacement checks. Eight real self-email tests and three threaded reply readbacks are verified. Native composer repairs are installed; desktop delivery is still awaiting live acceptance. See [current verification status](../../docs/LIVE_VERIFICATION.md). Changes are not pushed.
+
 The primary Windows application is Protected Send. It screens drafts at the
 native composer or protected overlay and submits accepted text to the existing
 conversation. The agent owns the answering model, authentication and tools.

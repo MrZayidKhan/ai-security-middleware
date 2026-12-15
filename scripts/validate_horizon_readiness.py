@@ -3,7 +3,6 @@ import hashlib
 import json
 import random
 import sys
-from time import perf_counter
 
 import numpy as np
 

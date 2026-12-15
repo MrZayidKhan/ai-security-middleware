@@ -19,3 +19,7 @@ ai-security-middleware-serve = "security_middleware.server:main"
 [tool.setuptools.packages.find]
 include = ["security_middleware*"]
 namespaces = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+norecursedirs = ["runtime_data", "dist", ".venv"]

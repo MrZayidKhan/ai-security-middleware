@@ -1,8 +1,35 @@
 # Gmail through Antigravity
 
+> **14 December 2026 local checkpoint:** CLI 1.5.30 passed real host allow/block/output-replacement checks. Eight real self-email tests and three threaded reply readbacks are verified. Native composer repairs are installed; desktop delivery is still awaiting live acceptance. See [current verification status](LIVE_VERIFICATION.md). Changes are not pushed.
+
 Antigravity owns the Gmail plugin, sign-in, account selection and execution.
 The middleware has no Gmail API client, OAuth flow, token store or Gmail
 credentials. The old direct-Gmail prototype and its dependency were removed.
+
+## Verified first-run tool preparation
+
+The restricted CLI process failed to download the official Gmail executable
+with `SEC_E_UNTRUSTED_ROOT`, although the normal Windows process verified the
+same HTTPS origin successfully. Prepare the executable before starting the
+restricted process:
+
+```powershell
+.\scripts\prepare_gmail_tool.ps1
+.\scripts\prepare_gmail_tool.ps1 -AppDataDirectory "$env:USERPROFILE\.gemini\antigravity-cli"
+```
+
+The helper reads the installed official plugin's public binary manifest,
+restricts downloads to its official HTTPS origin, verifies SHA256, and stages
+the executable in the selected cache. It does not change certificate trust,
+OAuth, permissions, or the vendor launcher. Desktop and CLI caches differ.
+The repaired CLI now starts the tool. Completing its official first-run setup
+and Gmail connection in `/plugin` resolved its separate sign-in-required state.
+An authenticated self-only search exited zero with no matching messages.
+Subsequent [live tests](LIVE_GMAIL_TESTS.md) verified eight source messages and three threaded replies, including a sanitized source. One benign email was falsely held. Other Gmail routes remain outside this acceptance check. See also [connection repair](CLI_NATIVE_REPAIR.md).
+
+Recognized CLI authentication failures are replaced with a fixed sign-in
+notice. Opaque OAuth URLs/state are not forwarded as mail content. This is
+an operational failure notice; it does not release an email or authorize a write.
 
 ## Configuration in the Windows application
 
@@ -15,13 +42,12 @@ credentials. The old direct-Gmail prototype and its dependency were removed.
    configuration, preserving other Antigravity hook groups.
 3. Restart Antigravity. Verify the hook group is loaded. Incoming text
    replacement requires **Antigravity App 2.38.0+**, or **CLI 1.5.22+**.
-   The locally discovered CLI is 1.5.14, so it must be updated for this test.
+   The local CLI has been updated to 1.5.30 and its output-replacement contract verified.
    The desktop app version has not been established.
 4. Use only self-addressed demo emails. First read a normal meeting note;
    then read one with an isolated override line; finally try a sensitive-data
    instruction and a draft/send action. Compare the agent-visible output and
-   dashboard records. No live inbox read or email send was performed by this
-   implementation task.
+   dashboard records. The [live suite](LIVE_GMAIL_TESTS.md) now verifies this bounded workflow; it does not establish protection of alternate routes.
 
 The dialog can also configure an MCP Gmail provider using its exact server
 and tool names. It does not infer tools or their permissions from their names.
@@ -39,7 +65,8 @@ and tool names. It does not infer tools or their permissions from their names.
 | Missing result in a post-tool payload | Return a withholding replacement and record the unsupported boundary. An old host that ignores replacement is **not protected** by this implementation. |
 
 The official CLI adapter accepts one literal `gmail readonly ...` or
-`gmail mutate ...` command. It rejects shell composition, wrappers, explicit
+`gmail mutate ...` command, optionally preceded by the official one-line
+`$env:AGY_ACCOUNT = "address@example.com";` selector. It rejects other shell composition, wrappers, explicit
 background mode, body files and attachment flags. Put mail content directly
 in the reviewed command for this initial supported route.
 MCP lazy calls and eager calls are supported; alternate MCP resource access

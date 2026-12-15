@@ -1,5 +1,7 @@
 ![AI Security Middleware animated project header](docs/assets/readme-header.svg)
 
+> **14 December 2026 local checkpoint:** CLI 1.5.30 passed real host allow/block/output-replacement checks. Eight real self-email tests and three threaded reply readbacks are verified. Native composer repairs are installed; desktop delivery is still awaiting live acceptance. See [current verification status](docs/LIVE_VERIFICATION.md). Changes are not pushed.
+
 # Prompt Security Middleware
 
 The latest [English accuracy experiments](docs/ACCURACY_TARGET.md) measured
@@ -8,6 +10,8 @@ of pinned Horizon small/base models on the established 1,811 cases. The
 ensemble classifier alone scored 93.04%. Rules + small scored 96.53% on an
 additional 144-example English evaluation set. The 95% target across the
 established corpus remains open. The new Windows packages select this ensemble.
+
+Live Gmail verification: all five hidden-injection test emails were caught, one was sanitized and safely replied to, and one of three benign controls was falsely held. Three actual replies were read back. See [live results and remaining work](docs/LIVE_GMAIL_TESTS.md). This eight-case functional batch does not replace the broader benchmark.
 
 **Experimental · English text · Windows x64**
 
@@ -75,9 +79,10 @@ The local installer at `dist/protected-send-reviewed/` bundles the updated
 Windows dashboard and Protected Send launcher. The GitHub v0.1.0 download
 predates these changes.
 
-Indirect threshold calibration recovered 99 additional InjecAgent cases and
-flagged 13 additional clean BIPIA contexts. The shipped threshold remains
-0.50. See the [project tracker](docs/PROJECT_TRACKER.md) for the tested counts.
+An earlier Small-only threshold experiment recovered 99 additional InjecAgent
+cases and flagged 13 additional clean BIPIA contexts. The current Small/Base
+ensemble uses its pinned release profile. See the
+[project tracker](docs/PROJECT_TRACKER.md) for the tested counts.
 
 The [Antigravity connector prototype](integrations/antigravity/README.md)
 adds a separate draft panel within the official app. Its local connector
