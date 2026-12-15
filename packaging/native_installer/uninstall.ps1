@@ -17,14 +17,21 @@ if ((Read-Host 'Remove Protected Send, its settings, and its security database? 
 if ($LASTEXITCODE -ne 0) { throw 'Could not unregister the Gmail hook.' }
 Set-Location -LiteralPath $env:LOCALAPPDATA
 Remove-Item -LiteralPath $productRoot -Force -Recurse
-$menu = Join-Path ([Environment]::GetFolderPath('Programs')) 'Prompt Security Middleware'
-foreach ($file in @((Join-Path $menu 'Protected Send.lnk'), (Join-Path $menu 'Security Dashboard.lnk'),
-                    (Join-Path $menu 'Uninstall Protected Send.cmd'),
-                    (Join-Path ([Environment]::GetFolderPath('DesktopDirectory')) 'Protected Send.lnk'))) {
-    if (Test-Path -LiteralPath $file) { Remove-Item -LiteralPath $file -Force }
+$programs = [Environment]::GetFolderPath('Programs')
+if ($programs) {
+    $menu = Join-Path $programs 'Prompt Security Middleware'
+    foreach ($name in @('Protected Send.lnk', 'Security Dashboard.lnk', 'Uninstall Protected Send.cmd')) {
+        $file = Join-Path $menu $name
+        if (Test-Path -LiteralPath $file) { Remove-Item -LiteralPath $file -Force }
+    }
+    if ((Test-Path -LiteralPath $menu) -and -not (Get-ChildItem -LiteralPath $menu -Force)) {
+        Remove-Item -LiteralPath $menu
+    }
 }
-if ((Test-Path -LiteralPath $menu) -and -not (Get-ChildItem -LiteralPath $menu -Force)) {
-    Remove-Item -LiteralPath $menu
+$desktop = [Environment]::GetFolderPath('DesktopDirectory')
+if ($desktop) {
+    $shortcut = Join-Path $desktop 'Protected Send.lnk'
+    if (Test-Path -LiteralPath $shortcut) { Remove-Item -LiteralPath $shortcut -Force }
 }
 $uninstallKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\PromptSecurityProtectedSend'
 if (Test-Path -LiteralPath $uninstallKey) { Remove-Item -LiteralPath $uninstallKey }
