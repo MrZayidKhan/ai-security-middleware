@@ -7,17 +7,22 @@ with Windows. The model and runtime are already inside the installer, so
 installation has no Python, Ollama, pip, or network setup steps.
 
 1. Run the installer and click **Install**.
-2. Select **Open Protected Send** when setup finishes, or open **Protected Send**
-   from the **Prompt Security Middleware** folder in the Start menu. Open an
-   existing conversation in Antigravity. The current launcher defaults to the
-   native composer. Select **Start protection** before typing in Antigravity. See [live verification](../../docs/LIVE_VERIFICATION.md).
+2. Setup checks the local classifier, native launcher and SQLite dashboard,
+   then opens Protected Send and starts protection. Open and focus an existing
+   conversation in Antigravity. Type a draft and wait for **Connected** before
+   sending. After reopening Protected Send from Start, select **Start protection**.
 3. Open **Security Dashboard** from the same Start menu folder to review decisions.
 
 The install folder is
 `%LOCALAPPDATA%\PromptSecurityMiddleware\ProtectedSend`. An update replaces only
 that install folder if it has the Protected Send setup marker. Each successful installation creates a fresh security database.
-Use **Uninstall Protected Send** from the Start menu to remove the application,
-its Gmail hook, and its local audit data.
+To clear the demo history, focus the **Protected Send** status window and press
+**Ctrl+Shift+R**. Confirm the reset and refresh the dashboard.
+
+Exit Protected Send and close Security Dashboard. Choose **Protected Send** in
+Windows **Settings → Apps → Installed apps**, or use **Uninstall Protected Send**
+from Start. Confirm with `YES`. This removes the application, its Gmail hook,
+and its local audit data.
 
 The installer is unsigned. Windows may use its unsigned-app protection prompt.
 Agent applications handle their own installation, login, and connectivity.

@@ -26,4 +26,6 @@ foreach ($file in @((Join-Path $menu 'Protected Send.lnk'), (Join-Path $menu 'Se
 if ((Test-Path -LiteralPath $menu) -and -not (Get-ChildItem -LiteralPath $menu -Force)) {
     Remove-Item -LiteralPath $menu
 }
+$uninstallKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\PromptSecurityProtectedSend'
+if (Test-Path -LiteralPath $uninstallKey) { Remove-Item -LiteralPath $uninstallKey }
 Write-Host 'Protected Send and its local audit data were removed. Restart Antigravity.'

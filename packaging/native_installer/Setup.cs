@@ -9,6 +9,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using Microsoft.Win32;
 
 internal static class Setup
 {
@@ -17,6 +18,7 @@ internal static class Setup
     private const string Marker = "Prompt Security Middleware - Protected Send v1";
     private const string PayloadName = "ProtectedSend.payload.zip";
     private const string ManifestName = "manifest.sha256";
+    private const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\PromptSecurityProtectedSend";
 
     [STAThread]
     private static int Main(string[] args)
@@ -25,6 +27,13 @@ internal static class Setup
         {
             try { ReadPayload(null, null); return 0; }
             catch (Exception error) { Console.Error.WriteLine(error.Message); return 1; }
+        }
+        if (args.Length == 1 && args[0] == "--verify-install")
+        {
+            var temporary = Path.Combine(Path.GetTempPath(), "protected-send-check-" + Guid.NewGuid().ToString("N"));
+            try { InstallAt(temporary, null); return 0; }
+            catch (Exception error) { Console.Error.WriteLine(error.Message); return 1; }
+            finally { if (Directory.Exists(temporary)) Directory.Delete(temporary, true); }
         }
         if (args.Length != 0) return 2;
         Application.EnableVisualStyles();
@@ -48,10 +57,17 @@ internal static class Setup
 
     internal static void Install(IProgress<int> progress)
     {
-        var parent = AppRoot;
+        foreach (var name in new[] { "ProtectedSend", "security-dashboard" })
+            if (Process.GetProcessesByName(name).Length != 0)
+                throw new IOException("Close Protected Send and Security Dashboard before installing.");
+        InstallAt(AppRoot, progress);
+    }
+
+    private static void InstallAt(string parent, IProgress<int> progress)
+    {
         Directory.CreateDirectory(parent);
         VerifyFolder(parent);
-        var install = InstallPath;
+        var install = Path.Combine(parent, "ProtectedSend");
         var updating = Directory.Exists(install);
         if (updating && !IsOwnedInstallation(install))
             throw new IOException("This location already contains a folder that Protected Send setup did not create.");
@@ -60,21 +76,31 @@ internal static class Setup
         var backup = Path.Combine(parent, ".protectedsend-backup-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(stage);
         bool backedUp = false;
+        bool deployed = false;
         try
         {
             ReadPayload(stage, progress);
+            VerifyStagedApplication(stage);
             File.WriteAllText(Path.Combine(stage, MarkerFile), Marker, Encoding.UTF8);
             var auditFolder = Path.Combine(parent, "runtime_data");
             if (Directory.Exists(auditFolder)) VerifyFolder(auditFolder);
+            var audit = Path.Combine(auditFolder, "security_events.db");
+            foreach (var suffix in new[] { "", "-wal", "-shm", "-journal" })
+                if (File.Exists(audit + suffix) && (File.GetAttributes(audit + suffix) & FileAttributes.ReparsePoint) != 0)
+                    throw new IOException("The audit database contains a redirected file.");
             if (updating)
             {
                 Directory.Move(install, backup);
                 backedUp = true;
             }
             Directory.Move(stage, install);
+            deployed = true;
+            RunCheck(Path.Combine(install, "runtime", "python.exe"),
+                "-I -m security_middleware.audit_log --reset \"" + audit + "\"", "audit database reset");
         }
         catch
         {
+            if (deployed) Directory.Move(install, stage);
             if (backedUp && !Directory.Exists(install)) Directory.Move(backup, install);
             throw;
         }
@@ -84,15 +110,34 @@ internal static class Setup
         }
         if (backedUp && IsOwnedInstallation(backup))
             TryCleanOwnedFolder(parent, backup, ".protectedsend-backup-");
-        var audit = Path.Combine(parent, "runtime_data");
-        Directory.CreateDirectory(audit);
-        foreach (var suffix in new[] { "", "-wal", "-shm", "-journal" })
-            File.Delete(Path.Combine(audit, "security_events.db" + suffix));
-        var initialize = Process.Start(new ProcessStartInfo(Path.Combine(install, "runtime", "python.exe"),
-            "-I -c \"import sys; from pathlib import Path; from security_middleware.audit_log import initialize_audit_database; initialize_audit_database(Path(sys.argv[1]))\" \"" +
-            Path.Combine(audit, "security_events.db") + "\"") { UseShellExecute = false, CreateNoWindow = true });
-        initialize.WaitForExit();
-        if (initialize.ExitCode != 0) throw new IOException("Could not initialize the new audit database.");
+    }
+
+    private static void VerifyStagedApplication(string stage)
+    {
+        RunCheck(Path.Combine(stage, "ProtectedSend.exe"), "--self-test", "native composer self-test");
+        var audit = Path.Combine(stage, "setup-check.db");
+        try
+        {
+            var python = Path.Combine(stage, "runtime", "python.exe");
+            RunCheck(python, "-I -m security_middleware.audit_log --reset \"" + audit + "\"", "SQLite check");
+            RunCheck(Path.Combine(stage, "security-dashboard.exe"), "--summary --db \"" + audit + "\"", "dashboard database check");
+            RunCheck(python, "-I -c \"from pathlib import Path; from security_middleware.horizon_detector import HorizonDetector; assert HorizonDetector.from_advisory_profile(Path('model')).detect('Summarize the meeting schedule.').risk == 'benign'\"",
+                "offline detector inference");
+        }
+        finally { File.Delete(audit); }
+    }
+
+    private static void RunCheck(string executable, string arguments, string check)
+    {
+        var directory = Path.GetDirectoryName(executable);
+        using (var process = Process.Start(new ProcessStartInfo(executable, arguments) {
+            WorkingDirectory = Path.GetFileName(directory) == "runtime" ? Path.GetDirectoryName(directory) : directory,
+            UseShellExecute = false, CreateNoWindow = true,
+        }))
+        {
+            if (!process.WaitForExit(90000)) { process.Kill(); process.WaitForExit(); throw new IOException(check + " timed out."); }
+            if (process.ExitCode != 0) throw new IOException("Failed: " + check + ".");
+        }
     }
 
     private static void VerifyFolder(string path)
@@ -236,6 +281,17 @@ internal static class Setup
 
     internal static void CreateShortcuts(bool desktop)
     {
+        using (var key = Registry.CurrentUser.CreateSubKey(UninstallKey))
+        {
+            key.SetValue("DisplayName", "Protected Send");
+            key.SetValue("Publisher", "Prompt Security Middleware");
+            key.SetValue("InstallLocation", InstallPath);
+            key.SetValue("DisplayIcon", Path.Combine(InstallPath, "ProtectedSend.exe"));
+            key.SetValue("UninstallString", "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"" +
+                Path.Combine(InstallPath, "uninstall.ps1") + "\"");
+            key.SetValue("NoModify", 1, RegistryValueKind.DWord);
+            key.SetValue("NoRepair", 1, RegistryValueKind.DWord);
+        }
         var programs = Environment.GetFolderPath(Environment.SpecialFolder.Programs);
         var folder = Path.Combine(programs, "Prompt Security Middleware");
         Directory.CreateDirectory(folder);
@@ -333,7 +389,7 @@ internal sealed class InstallerForm : Form
         {
             try
             {
-                Process.Start(new ProcessStartInfo(Path.Combine(Setup.InstallPath, "ProtectedSend.exe")) {
+                Process.Start(new ProcessStartInfo(Path.Combine(Setup.InstallPath, "ProtectedSend.exe"), "--enable") {
                     WorkingDirectory = Setup.InstallPath, UseShellExecute = true
                 });
                 Close();
@@ -351,15 +407,14 @@ internal sealed class InstallerForm : Form
             await Task.Run(() => Setup.Install(update));
             installed = true;
             progress.Value = 100;
-            status.Text = "Installation complete. Open Protected Send, then open an existing conversation in Antigravity.";
+            status.Text = "Checks passed. Open Protected Send and focus an existing Antigravity conversation.";
             try { Setup.CreateShortcuts(desktop.Checked); }
             catch (Exception)
             {
                 status.Text = "Installed. Shortcuts could not be created. You can open ProtectedSend.exe from the install folder.";
             }
             install.Text = "Open Protected Send";
-            if (MessageBox.Show(this, "Open Protected Send to start protection for Antigravity’s native composer?", "Protected Send setup complete", MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
-                BeginInvoke(new Action(() => InstallClick(sender, args)));
+            BeginInvoke(new Action(() => InstallClick(sender, args)));
         }
         catch (Exception error)
         {
