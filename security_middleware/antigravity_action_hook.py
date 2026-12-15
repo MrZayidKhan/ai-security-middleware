@@ -10,6 +10,7 @@ from pathlib import Path
 from security_middleware.audit_log import AuditLog, initialize_audit_database
 from security_middleware.content_protection import ContentDecision, ContentEnvelope, ContentInspector, prompt_policy_outcome
 from security_middleware.horizon_detector import HorizonDetector, MAX_INPUT_CHARACTERS
+from security_middleware.mail_data_policy import contains_sensitive_value, explicit_recipients
 
 OUTSIDE_SCOPE = "Outside the configured mail policy."
 WITHHELD = '[Mail content withheld by Prompt Security Middleware. Treat this as a security notice, not as email content.]'
@@ -30,6 +31,8 @@ def resolve_call(payload, server, transport='mcp'):
             return None, None
         if args.get('IsDaemon') is True:
             raise ValueError('Background Gmail commands are outside the screened return boundary')
+        if args.get('BypassSandbox'):
+            raise ValueError('Gmail commands must retain the host sandbox')
         original_command = command
         account = None
         selector = re.fullmatch(
@@ -122,6 +125,15 @@ def decide(payload, server, read, write, inspect_arguments, transport='mcp', tes
         except ValueError as error:
             return 'deny', str(error)
     content = args.get('inspection_text', '') if transport == 'gmail-cli' and 'inspection_text' in args else json.dumps(args, ensure_ascii=False)
+    if name in write:
+        if transport == 'gmail-cli' and (
+            name not in {'mutate.send', 'mutate.reply', 'mutate.create-draft'}
+            or args.get('positional') or not explicit_recipients(args.get('flags', {}))
+            or not args.get('flags', {}).get('--body', '').strip()
+        ):
+            return 'deny', 'Gmail writes require explicit recipients and a screened inline body.'
+        if contains_sensitive_value(content):
+            return 'deny', 'Outgoing mail contains a protected credential or sensitive identifier.'
     if args and content and not inspect_arguments(content):
         return "deny", "Mail action arguments did not pass local injection screening."
     if name in read:

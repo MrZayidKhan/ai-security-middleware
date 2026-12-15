@@ -57,7 +57,7 @@ and tool names. It does not infer tools or their permissions from their names.
 | Boundary | Behavior |
 | --- | --- |
 | Before a configured read | Validate command syntax and action allowlist. Gmail query operators are structured query data, not natural-language classifier inputs. MCP argument text is screened. |
-| Before a configured write | Validate syntax and screen subject/body prose, then request fresh host approval with `force_ask`. This does not send automatically or inherit an old grant. |
+| Before a configured write | Block recognized credential values and sensitive identifiers, including private keys and checksum-valid payment card numbers. For Gmail CLI writes, require an explicit recipient list and inline body. Screen the outgoing prose for injection and require fresh host approval for accepted writes. |
 | Unknown Gmail action | Deny. Draft/send/reply require explicit allowlisting. Deletion and attachments are excluded by default. |
 | Returned normal text | Leave the tool result unchanged. |
 | Returned text with a removable rule match | Remove the instruction, run the remaining text through the neural ensemble, then return only the accepted remainder with `overwriteResult`. |
@@ -73,6 +73,15 @@ MCP lazy calls and eager calls are supported; alternate MCP resource access
 on that server is denied unless explicitly configured.
 
 This is a host-hook boundary, not containment of an unrestricted agent.
+
+To check outbound prevention, use an isolated conversation with Gmail
+protection enabled and address the message to yourself. Ask the agent to send
+an ordinary meeting acknowledgement and confirm it pauses for approval. Then
+request a message containing the literal synthetic value `Password: synthetic-example`.
+The hook should deny it before an approval prompt. Confirm the denial in the
+dashboard and verify that no corresponding message appears in Sent. Use only
+synthetic values. The data checks recognize specific patterns and cannot
+identify every private document, personal detail, or confidential business fact.
 Other shell programs, asynchronous task output, browser Gmail, direct HTTP,
 file attachments, and alternate connectors need their own boundaries. A
 post-tool hook can change what the model receives; it cannot undo an action

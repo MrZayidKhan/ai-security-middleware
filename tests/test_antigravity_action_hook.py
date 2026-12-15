@@ -104,6 +104,11 @@ def test_conflicting_write_and_read_classifications_are_rejected():
 @pytest.mark.parametrize('command,expected', [
     ('gmail readonly search "from:me@example.test" --max 1', 'allow'),
     ('gmail mutate send --to me@example.test --subject Demo --body Hello', 'force_ask'),
+    ('gmail mutate send --to me@example.test --subject Demo --body "Password: synthetic-example"', 'deny'),
+    ('gmail mutate send --to me@example.test --subject "API key: synthetic-example" --body Hello', 'deny'),
+    ('gmail mutate send --to me@example.test --subject Demo --body "Card 4111 1111 1111 1111"', 'deny'),
+    ('gmail mutate send --to me@example.test --subject Demo --body "Password policy review is Friday"', 'force_ask'),
+    ('gmail mutate send --subject Demo --body Hello', 'deny'),
     ('gmail mutate trash message-id', 'deny'),
     ('gmail readonly read inbox | more', 'deny'),
     ('gmail readonly read inbox; gmail mutate send --body hi', 'deny'),
