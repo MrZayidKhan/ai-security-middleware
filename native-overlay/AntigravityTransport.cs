@@ -61,9 +61,9 @@ namespace ProtectedSend
                 var snapshot = ReadWindow(GetForegroundWindow());
                 if (snapshot == null) return null;
                 var send = FindButton(snapshot.Scope, SendName);
-                if (send == null || !send.Current.IsEnabled) return null;
+                if (send == null || !send.Current.IsEnabled) return new NativeCandidate();
                 string draft = ReadText(snapshot.Composer);
-                if (!CanInsert(draft)) return null;
+                if (!CanInsert(draft)) return new NativeCandidate();
                 var target = snapshot.Target;
                 return new NativeCandidate { Target = new Target(target.WindowHandle, target.ThreadIdentity,
                     target.InputBounds, target.ActionBounds, Fingerprint(draft)), Focused = ComposerHasFocus(snapshot),
@@ -167,118 +167,6 @@ namespace ProtectedSend
                 {
                     status = invoked ? "Submission could not be confirmed. Check Antigravity before retrying."
                         : "Native draft verification failed. Nothing was sent.";
-                    return false;
-                }
-            }
-        }
-
-        internal Target FindForeground()
-        {
-            try
-            {
-                Snapshot current = ReadWindow(GetForegroundWindow());
-                return EmptyComposer(current) ? current.Target : null;
-            }
-            catch (Exception)
-            {
-                return null;
-            }
-        }
-
-        internal Target FindBound(Target original)
-        {
-            if (original == null || !UserIsInBoundWindowOrOverlay(original.WindowHandle))
-                return null;
-            try
-            {
-                Snapshot current = ReadWindow(original.WindowHandle);
-                return SameTarget(original, current) ? current.Target : null;
-            }
-            catch (Exception)
-            {
-                return null;
-            }
-        }
-
-        internal bool TrySend(Target target, string approved, out string status, Func<bool> cancelled)
-        {
-            lock (sendLock)
-            {
-                bool invokeStarted = false;
-                try
-                {
-                    if (cancelled() || target == null || !CanInsert(approved))
-                    {
-                        status = "This draft cannot be sent through the verified composer.";
-                        return false;
-                    }
-
-                    Snapshot before = ReadWindow(target.WindowHandle);
-                    if (!SameTarget(target, before) || !EmptyComposer(before) ||
-                        !UserIsInBoundWindowOrOverlay(target.WindowHandle))
-                    {
-                        status = "The conversation or native draft changed. Nothing was sent.";
-                        return false;
-                    }
-
-                    if (GetForegroundWindow() != target.WindowHandle &&
-                        !SetForegroundWindow(target.WindowHandle))
-                    {
-                        status = "Antigravity could not be activated. Nothing was sent.";
-                        return false;
-                    }
-                    before.Composer.SetFocus();
-                    Snapshot focused = ReadWindow(target.WindowHandle);
-                    if (!SameComposer(before, focused) || !EmptyComposer(focused) ||
-                        !ComposerHasFocus(focused) || ModifiersDown())
-                    {
-                        status = "Focus and an empty Antigravity composer could not be verified. Nothing was sent.";
-                        return false;
-                    }
-
-                    if (cancelled() || !InsertText(approved))
-                    {
-                        status = "Text could not be inserted reliably. Nothing was sent. Check the native draft.";
-                        return false;
-                    }
-
-                    Snapshot ready = WaitForReadback(focused, approved);
-                    if (ready == null)
-                    {
-                        status = "The approved text or conversation could not be verified. Nothing was sent. Check the native draft.";
-                        return false;
-                    }
-                    AutomationElement button = FindButton(ready.Scope, SendName);
-                    object action;
-                    if (button == null || !button.Current.IsEnabled ||
-                        !button.TryGetCurrentPattern(InvokePattern.Pattern, out action))
-                    {
-                        status = "Antigravity did not expose a verified Send action. Nothing was sent.";
-                        return false;
-                    }
-
-                    // Recheck after resolving the action. Never use a synthetic Enter as a fallback.
-                    Snapshot last = ReadWindow(target.WindowHandle);
-                    AutomationElement lastButton = SameComposer(ready, last) ? FindButton(last.Scope, SendName) : null;
-                    if (cancelled() || lastButton == null || !lastButton.Current.IsEnabled ||
-                        !SameElement(button, lastButton) || !ComposerHasFocus(last) ||
-                        !MatchesApproved(last.Composer, approved))
-                    {
-                        status = "The conversation, draft, or Send button changed. Nothing was sent.";
-                        return false;
-                    }
-                    invokeStarted = true;
-                    ((InvokePattern)action).Invoke();
-                    bool consumed = WaitForDraftConsumed(ready);
-                    status = consumed ? "Antigravity accepted the approved draft."
-                        : "Send was invoked but acceptance was not confirmed. Check Antigravity before retrying.";
-                    return consumed;
-                }
-                catch (Exception)
-                {
-                    status = invokeStarted
-                        ? "Antigravity submission was not confirmed. Check the chat before retrying."
-                        : "The Antigravity handoff could not be verified. Nothing was sent.";
                     return false;
                 }
             }
@@ -397,58 +285,8 @@ namespace ProtectedSend
             if (identity == null || scope == null)
                 return null;
             var action = FindButton(scope, SendName) ?? FindButton(scope, VoiceName);
-            var nativeControls = new List<Rect>();
-            int modelSelectors = 0;
-            foreach (AutomationElement button in scope.FindAll(TreeScope.Descendants,
-                new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Button)))
-            {
-                if (button.Current.IsOffscreen || SameElement(button, action)) continue;
-                if ((button.Current.Name ?? "").StartsWith("Select model", StringComparison.Ordinal)) modelSelectors++;
-                nativeControls.Add(button.Current.BoundingRectangle);
-            }
-            Rect inputRegion = Rect.Empty;
-            Rect sendRegion = Rect.Empty;
-            bool mounted = modelSelectors == 1 && ComputeMountRegions(composer.Current.BoundingRectangle,
-                window.Current.BoundingRectangle, action == null ? Rect.Empty : action.Current.BoundingRectangle,
-                nativeControls, out inputRegion, out sendRegion);
-            trace("Draft and Send coverage, native controls preserved=" + mounted);
-            if (!mounted) return null;
-            return new Snapshot(new Target(hwnd, processStamp + ":" + identity, inputRegion, sendRegion), composer, scope);
-        }
-
-        internal static bool ComputeMountRegions(Rect input, Rect window, Rect action,
-            IEnumerable<Rect> nativeControls, out Rect inputRegion, out Rect actionRegion)
-        {
-            inputRegion = Rect.Empty;
-            actionRegion = Rect.Empty;
-            if (input.IsEmpty || window.IsEmpty || action.IsEmpty || !window.Contains(input) ||
-                !window.Contains(action) || input.Width < 240 || input.Height < 20 ||
-                action.Width < 16 || action.Width > 80 || action.Height < 16 || action.Height > 80)
-                return false;
-            var combined = Rect.Union(input, action);
-            if (combined.Width > input.Width + 170 || combined.Height > input.Height + 115)
-                return false;
-            input = RoundOut(input);
-            action = RoundOut(action);
-            if (!window.Contains(input) || !window.Contains(action)) return false;
-            foreach (Rect control in nativeControls)
-                if (!control.IsEmpty && (Overlaps(input, control) || Overlaps(action, control)))
-                    return false;
-            inputRegion = input;
-            actionRegion = action;
-            return true;
-        }
-
-        private static Rect RoundOut(Rect rect)
-        {
-            double x = Math.Floor(rect.Left), y = Math.Floor(rect.Top);
-            return new Rect(x, y, Math.Ceiling(rect.Right) - x, Math.Ceiling(rect.Bottom) - y);
-        }
-
-        private static bool Overlaps(Rect left, Rect right)
-        {
-            var intersection = Rect.Intersect(left, right);
-            return !intersection.IsEmpty && intersection.Width > 0 && intersection.Height > 0;
+            return new Snapshot(new Target(hwnd, processStamp + ":" + identity,
+                composer.Current.BoundingRectangle, action == null ? Rect.Empty : action.Current.BoundingRectangle), composer, scope);
         }
 
         private static bool IsSupportedExecutable(string path)
@@ -530,31 +368,10 @@ namespace ProtectedSend
                 AutomationElement send = FindButton(current, SendName);
                 AutomationElement voice = FindButton(current, VoiceName);
                 if (FindButton(current, "Add context") != null && (send != null || voice != null))
-                    return RecognizedComposerControls(current) ? current : null;
+                    return current;
                 current = TreeWalker.RawViewWalker.GetParent(current);
             }
             return null;
-        }
-
-        private static bool RecognizedComposerControls(AutomationElement scope)
-        {
-            var condition = new OrCondition(
-                new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Button),
-                new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Hyperlink),
-                new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.ListItem));
-            foreach (AutomationElement item in scope.FindAll(TreeScope.Descendants, condition))
-            {
-                if (item.Current.IsOffscreen)
-                    continue;
-                string name = item.Current.Name ?? "";
-                if (item.Current.ControlType != ControlType.Button ||
-                    !(name == SendName || name == VoiceName || name == "Add context" ||
-                      name == "Record voice memo" ||
-                      name.StartsWith("Select model", StringComparison.Ordinal) ||
-                      name.StartsWith("Agent permissions preset selector", StringComparison.Ordinal)))
-                    return false;
-            }
-            return true;
         }
 
         private static AutomationElement FindButton(AutomationElement root, string name)
@@ -670,14 +487,6 @@ namespace ProtectedSend
             return snapshot != null && GetForegroundWindow() == snapshot.Target.WindowHandle &&
                 (snapshot.Composer.Current.HasKeyboardFocus ||
                  SameElement(snapshot.Composer, AutomationElement.FocusedElement));
-        }
-
-        private static bool UserIsInBoundWindowOrOverlay(IntPtr hwnd)
-        {
-            IntPtr foreground = GetForegroundWindow();
-            uint owner;
-            GetWindowThreadProcessId(foreground, out owner);
-            return foreground == hwnd || owner == GetCurrentProcessId();
         }
 
         private static bool ModifiersDown()

@@ -165,6 +165,8 @@ def bundle_sources(launcher: Path, runtime: Path, model: Path, dashboard: Path):
     verified_file(runtime / "Lib" / "site-packages" / "security_middleware" / "overlay_worker.py")
     yield verified_file(dashboard), "security-dashboard.exe"
     yield executable, "ProtectedSend.exe"
+    for name in ('Uninstall.cmd', 'uninstall.ps1'):
+        yield verified_file(HERE / name), name
     # Include the linked reports so the installed guides work offline.
     for name in (
         'GMAIL_INTEGRATION.md', 'ACCURACY_TARGET.md', 'ACCURACY_LIMIT_PROOF.md',

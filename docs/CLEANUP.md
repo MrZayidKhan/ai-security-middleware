@@ -46,6 +46,14 @@ These failures are recorded rather than counted as reclaimed space.
 
 ## Repeat safely
 
+The native Windows ZIP is around 874 MB because it includes the two offline
+Horizon models and the bundled Python runtime. The uncompressed Small and Base
+ONNX weights alone total about 910 MB. The cleanup preserves the current ZIP,
+verified models, and offline rebuild inputs. It checks the ZIP before removing
+an identical loose installer and checks the complete Base model before removing
+obsolete download fragments. New cleanup reports stay under ignored
+`runtime_data/cleanup-report.json`.
+
 Run `scripts/cleanup_workspace.ps1` for a dry run, or add `-Apply` to perform
 the listed generated-artifact cleanup. It checks resolved paths remain in
 this repository, refuses reparse points and nested Git metadata, preserves

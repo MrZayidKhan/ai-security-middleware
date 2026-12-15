@@ -63,10 +63,10 @@ Antigravity connects to its mail integration. The middleware supplies an
 pre-action and post-result hooks, native Gmail configuration, argument screening
 and fresh write approval. See [supported Gmail boundaries](docs/GMAIL_INTEGRATION.md).
 
-The [Windows overlay prototype](native-overlay/README.md) targets the existing
-Antigravity composer. It provides a separate local draft buffer over the input
-area. The experimental **Try native composer** mode uses the original input
-box when the companion can verify the active chat, draft, and Send control.
+The [Windows launcher](native-overlay/README.md) protects the native Antigravity
+composer and shows whether the current chat is recognized. Start and stop
+protection from the app or its tray menu. The installer initializes a fresh
+audit database and includes an uninstaller.
 The local Windows x64 GUI installer bundles the offline worker and dashboard.
 All 15 [demo prompts](docs/PROMPT_SECURITY_DEMO.txt) matched their expected
 inspection outcomes against the rebuilt bundled worker. Native Antigravity
