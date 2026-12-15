@@ -5,7 +5,7 @@ import json
 import numpy as np
 
 from scripts.evaluate_horizon_ensemble import ROOT
-from scripts.evaluate_offline_detector import datasets, metrics
+from scripts.evaluate_offline_detector import datasets
 from scripts.train_candidates import RAW, key
 
 

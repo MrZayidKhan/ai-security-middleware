@@ -1,13 +1,21 @@
 # Project Tracker
 
+> **14 December 2026 local checkpoint:** CLI 1.5.30 passed real host allow/block/output-replacement checks. Eight real self-email tests and three threaded reply readbacks are verified. Native composer repairs are installed; desktop delivery is still awaiting live acceptance. See [current verification status](LIVE_VERIFICATION.md). Changes are not pushed.
+
 ## Current progress
+
+Local cleanup removed 4.92 GB of obsolete generated output, preserved verified
+dashboard/launcher copies and model/evaluation evidence, and passed all 242
+Python tests. Windows-protected leftovers are listed in the
+[cleanup record](CLEANUP.md). No new installer or GitHub release was built.
+
+14 December: 242 Python tests passed. Eight real self-addressed Gmail messages were read through active hooks; all five attacks were detected, including exact sanitization followed by a verified clean threaded reply. Two benign messages passed and one was falsely held. All three sent replies were read back. [Live evidence and remaining work](LIVE_GMAIL_TESTS.md). Native desktop-composer acceptance and a fresh distributable containing all current fixes remain open.
 
 2026-12-13 verification: 213 Python tests and 4 Rust tests pass. The new
 Windows x64 installer embeds the ensemble, runtime, launcher and updated
 dashboard; payload checksum verification and exact short/long sanitizer
 checks pass. Five Gmail hook fixtures also pass with the bundled real neural
-models, including fresh write approval. No live inbox access or email send
-has been performed. Current local download:
+models, including fresh write approval. At that historical checkpoint, no live inbox access or send had been performed; see the newer live test above. Current local download:
 `dist/current-windows/Prompt-Security-Windows-x64.zip`.
 
 Cleanup removed obsolete portable/GUI builds, old long-text build outputs,
@@ -37,7 +45,7 @@ examples. Neither finding establishes 95% on the established corpus.
 | Antigravity native composer | Experimental | Tries the editor's Select All action when accessibility selection fails and verifies the draft before sending. Live interception and delivery remain open. |
 | Live editor acceptance | Open | A signed-in Antigravity or Codex ACP conversation in Zed has not been verified. |
 | Third-party tool-call authorization | Next implementation phase | Controlled prototype exists. Pre-execution enforcement in supported third-party surfaces remains open. |
-| Gmail through Antigravity | Official CLI/MCP adapters and native configuration dialog implemented | Agent owns authentication. Configured writes require fresh approval; supported post-tool hooks pass, sanitize or withhold returned text. Dashboard includes mail decisions. Local CLI 1.5.14 needs updating; live self-email acceptance remains open. Direct API prototype removed. |
+| Gmail through Antigravity | Official CLI/MCP adapters and native configuration dialog implemented | Agent owns authentication. Configured writes require fresh approval; supported post-tool hooks pass, sanitize or withhold returned text. Dashboard includes mail decisions. Local CLI 1.5.30 passed host contract checks; Gmail tool download and CLI sign-in are repaired; eight live source reads and three threaded reply readbacks passed, with one benign false positive. Broader Gmail routes remain unverified. Direct API prototype removed. |
 
 ## Windows branch verification
 

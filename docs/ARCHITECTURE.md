@@ -1,5 +1,7 @@
 # Architecture
 
+> **14 December 2026 local checkpoint:** CLI 1.5.30 passed real host allow/block/output-replacement checks. Eight real self-email tests and three threaded reply readbacks are verified. Native composer repairs are installed; desktop delivery is still awaiting live acceptance. See [current verification status](LIVE_VERIFICATION.md). Changes are not pushed.
+
 ## Current Windows architecture
 
 The supported focus is English text on Windows x64. For installation and

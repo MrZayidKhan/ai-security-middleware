@@ -1,0 +1,13 @@
+{
+  "native_desktop_delivery_verified": false,
+  "installed_self_test_exit": 0,
+  "default_mode": "native",
+  "changes": [
+    "Writable editor replacement with independent text readback",
+    "Fresh selection verification fallback",
+    "Bounded readback wait",
+    "Composer consumption check after one Send invocation"
+  ],
+  "installed_launcher_sha256": "37922D8E6E57DB2D70EEE9F5F3CCD30F18A85718112595A6C7D4ADDF09784A06",
+  "backup_retained": true
+}

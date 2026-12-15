@@ -6,7 +6,6 @@ The threshold is fixed before evaluation. Scores are checkpointed for recovery.
 import argparse
 import hashlib
 import json
-import sys
 from pathlib import Path
 from time import perf_counter
 from urllib.request import urlopen

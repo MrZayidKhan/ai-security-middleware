@@ -1,5 +1,34 @@
 # English accuracy target
 
+## 14 December local calibration check
+
+Channel-specific confidence calibration on frozen neural scores used 704
+training and 224 validation examples. Selected settings scored 91.17%
+accuracy, 98.66% precision, 87.56% recall and 92.78% F1 on the existing
+1,811-case regression. This missed 146 attacks versus the current classifier's
+88, so it was rejected. The runtime ensemble remains unchanged. This does
+not prove a global accuracy limit. See [details](LIVE_VERIFICATION.md) and
+the [saved experiment](neural_channel_calibration.json).
+
+Additional local candidates were measured on the same 1,811 cases:
+
+| Candidate | Accuracy | Precision | Recall | F1 |
+| --- | ---: | ---: | ---: | ---: |
+| Three-seed neural fusion head, classifier only | 91.61% | 96.29% | 90.55% | 93.33% |
+| Updated Small encoder, Rules + classifier, fixed 0.50 | 80.62% | 96.50% | 72.74% | 82.95% |
+| Updated Small + Base, Rules + fixed existing weights/threshold | 92.88% | 96.78% | 92.08% | 94.37% |
+
+All three were rejected: each missed more attacks than the installed ensemble.
+The encoder candidate uses revision `e06f9626dc214338093993e1ac7a6bc687b1a555`.
+Its model/tokenizer hashes were verified before inference. The fixed updated
+ensemble made 93 false negatives and 36 false positives, versus the current
+pipeline's 88 and 40. Public regression is diagnostic; upstream training
+overlap is unknown. No runtime model was changed.
+
+Reports: [neural head](neural_fusion_experiment.json),
+[updated encoder](updated_horizon_candidate.json),
+[fixed updated ensemble](updated_horizon_fixed_ensemble.json).
+
 The target remains 95% accuracy across the established English regression
 corpus. The December experiment added a pinned Horizon base candidate,
 verified its model and tokenizer checksums, and evaluated it at threshold

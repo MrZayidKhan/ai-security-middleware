@@ -1,5 +1,9 @@
 @echo off
 cd /d "%~dp0"
+if exist "dist\dashboard\security-dashboard.exe" (
+    start "" "%~dp0dist\dashboard\security-dashboard.exe"
+    exit /b 0
+)
 if exist "rust-dashboard\target\release\security-dashboard.exe" (
     start "" "%~dp0rust-dashboard\target\release\security-dashboard.exe"
     exit /b 0

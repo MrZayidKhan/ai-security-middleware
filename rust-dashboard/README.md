@@ -2,6 +2,10 @@
 
 **Status: experimental — Windows is the current primary target.**
 
+The workspace dashboard can be launched with `Start Security Dashboard.cmd`.
+It checks `dist/dashboard/` first, then local Cargo build outputs.
+See the [live Gmail results](../docs/LIVE_GMAIL_TESTS.md) for the tested workflow.
+
 Gmail content decisions contribute to inspection totals; pre-action decisions
 appear as action events. Filter by `mail_content_inspection` or
 `mail_action_policy` to inspect them.

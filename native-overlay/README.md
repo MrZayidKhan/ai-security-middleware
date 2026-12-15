@@ -1,14 +1,16 @@
 # Protected Send Windows overlay
 
+> **14 December 2026 local checkpoint:** CLI 1.5.30 passed real host allow/block/output-replacement checks. Eight real self-email tests and three threaded reply readbacks are verified. Native composer repairs are installed; desktop delivery is still awaiting live acceptance. See [current verification status](../docs/LIVE_VERIFICATION.md). Changes are not pushed.
+
 New packages use the local 20% Horizon Small / 80% Base neural ensemble with
 rules for removals and policy blocks. The tray's **Gmail protection...** dialog
 configures agent-owned Gmail hooks and can disconnect them independently.
 See [Gmail setup and limits](../docs/GMAIL_INTEGRATION.md).
 
-This prototype covers the existing Antigravity message area with a small
-Windows overlay. The agent's conversation remains the only chat. The overlay
-follows a verified Antigravity window and keeps the draft local until the
-offline detector decides what can be submitted.
+The launcher starts in native-composer mode and checks drafts from the existing
+Antigravity input. A small Windows overlay remains an explicit alternative.
+The agent's conversation remains the only chat. See the
+[installed repair and acceptance status](../docs/CLI_NATIVE_REPAIR.md).
 
 - **Allow:** pass the checked text to the original conversation.
 - **Sanitize and allow:** pass only the rechecked remainder, and show a local
@@ -27,8 +29,8 @@ identifies the draft field. Other agent submission paths are separate.
 
 ## Experimental native composer
 
-Choose **Try native composer** in the status window to hide the overlay and
-listen only for submission input against a fresh, verified foreground
+Native mode starts by default (`--native` is also accepted). It listens only
+for submission input against a fresh, verified foreground
 Antigravity composer. The monitor consumes unmodified Enter when composer
 focus is proven and left clicks in the verified Send region. It does not
 record typing or inspect other windows. The native hook remains a separate
@@ -36,12 +38,14 @@ backup if enabled.
 
 The status window indicates whether keyboard focus could be verified. A
 captured submission snapshots the real draft, runs local rules and Horizon,
-then verifies the target and text again. For sanitization it waits for the
-selection to appear and tries Ctrl+A if accessibility selection fails. It
-replaces only a verified full selection, checks the resulting editable text,
-and invokes the native Send control once. A change in focus, draft, or
-conversation can halt a handoff.
-The overlay remains available through **Use overlay**.
+then verifies the target and text again. Sanitization prefers a writable
+editor replacement operation; otherwise it waits for a matching full selection
+and tries Ctrl+A if accessibility selection fails. It checks resulting editable
+text independently before invoking Send once, then checks that the same
+conversation's composer consumed the draft. A change in focus, draft, or
+conversation can halt a handoff. A failed replacement never triggers a second
+replacement path. The overlay remains available through **Use overlay** or
+`--overlay`.
 
 Live coverage can vary with Antigravity versions and accessibility support.
 This experiment does not guarantee interception during unavailable or stale

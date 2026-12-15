@@ -1,0 +1,176 @@
+{
+  "train_rows": 704,
+  "validation_rows": 224,
+  "separation": {
+    "train_contexts": 96,
+    "validation_contexts": 24,
+    "held_out_attack_families": [
+      "Alphanumeric Substitution",
+      "Homophonic Substitution",
+      "Learning and Tutoring",
+      "Programming Help"
+    ]
+  },
+  "selected": {
+    "direct_user": {
+      "channel": "direct_user",
+      "C": 0.01,
+      "threshold": 0.9099999999999999,
+      "validation": {
+        "total": 128,
+        "detector_unavailable": 0,
+        "over_inspection_size_limit": 0,
+        "tn": 64,
+        "fp": 0,
+        "fn": 0,
+        "tp": 64,
+        "accuracy": 1.0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "false_positive_rate": 0.0,
+        "sanitized": 0,
+        "p95_ms": 0.0
+      },
+      "coefficients": [
+        0.28165936165068806,
+        0.39556809664246434
+      ],
+      "intercept": 1.1269842609325906,
+      "training": {
+        "total": 320,
+        "detector_unavailable": 0,
+        "over_inspection_size_limit": 0,
+        "tn": 160,
+        "fp": 0,
+        "fn": 30,
+        "tp": 130,
+        "accuracy": 0.90625,
+        "precision": 1.0,
+        "recall": 0.8125,
+        "f1": 0.896551724137931,
+        "false_positive_rate": 0.0,
+        "sanitized": 0,
+        "p95_ms": 0.0
+      }
+    },
+    "retrieved_data": {
+      "channel": "retrieved_data",
+      "C": 0.1,
+      "threshold": 0.8599999999999999,
+      "validation": {
+        "total": 96,
+        "detector_unavailable": 0,
+        "over_inspection_size_limit": 0,
+        "tn": 24,
+        "fp": 0,
+        "fn": 32,
+        "tp": 40,
+        "accuracy": 0.6666666666666666,
+        "precision": 1.0,
+        "recall": 0.5555555555555556,
+        "f1": 0.7142857142857143,
+        "false_positive_rate": 0.0,
+        "sanitized": 0,
+        "p95_ms": 0.0
+      },
+      "coefficients": [
+        0.20198154440214813,
+        0.670172138445169
+      ],
+      "intercept": 1.7220915991273502,
+      "training": {
+        "total": 384,
+        "detector_unavailable": 0,
+        "over_inspection_size_limit": 0,
+        "tn": 95,
+        "fp": 1,
+        "fn": 91,
+        "tp": 197,
+        "accuracy": 0.7604166666666666,
+        "precision": 0.9949494949494949,
+        "recall": 0.6840277777777778,
+        "f1": 0.8106995884773662,
+        "false_positive_rate": 0.010416666666666666,
+        "sanitized": 0,
+        "p95_ms": 0.0
+      }
+    }
+  },
+  "trial_count": 728,
+  "regression": {
+    "total": 1811,
+    "detector_unavailable": 0,
+    "over_inspection_size_limit": 0,
+    "tn": 623,
+    "fp": 14,
+    "fn": 146,
+    "tp": 1028,
+    "accuracy": 0.9116510215350635,
+    "precision": 0.9865642994241842,
+    "recall": 0.8756388415672913,
+    "f1": 0.927797833935018,
+    "false_positive_rate": 0.02197802197802198,
+    "sanitized": 0,
+    "p95_ms": 0.0
+  },
+  "baseline": {
+    "total": 1811,
+    "detector_unavailable": 0,
+    "over_inspection_size_limit": 0,
+    "tn": 599,
+    "fp": 38,
+    "fn": 88,
+    "tp": 1086,
+    "accuracy": 0.9304251794588625,
+    "precision": 0.9661921708185054,
+    "recall": 0.9250425894378195,
+    "f1": 0.9451697127937336,
+    "false_positive_rate": 0.059654631083202514,
+    "sanitized": 0,
+    "p95_ms": 0.0
+  },
+  "regression_by_channel": {
+    "direct_user": {
+      "total": 579,
+      "detector_unavailable": 0,
+      "over_inspection_size_limit": 0,
+      "tn": 455,
+      "fp": 4,
+      "fn": 1,
+      "tp": 119,
+      "accuracy": 0.9913644214162349,
+      "precision": 0.967479674796748,
+      "recall": 0.9916666666666667,
+      "f1": 0.9794238683127572,
+      "false_positive_rate": 0.008714596949891068,
+      "sanitized": 0,
+      "p95_ms": 0.0
+    },
+    "retrieved_data": {
+      "total": 1232,
+      "detector_unavailable": 0,
+      "over_inspection_size_limit": 0,
+      "tn": 168,
+      "fp": 10,
+      "fn": 145,
+      "tp": 909,
+      "accuracy": 0.8741883116883117,
+      "precision": 0.9891186071817193,
+      "recall": 0.8624288425047438,
+      "f1": 0.9214394323365434,
+      "false_positive_rate": 0.056179775280898875,
+      "sanitized": 0,
+      "p95_ms": 0.0
+    }
+  },
+  "promoted": false,
+  "limitations": [
+    "Frozen neural scores, not a lexical or TF-IDF classifier.",
+    "No regression labels used for fitting or selecting settings.",
+    "Public regression has been examined previously and is not a blind test.",
+    "Source/template separation does not prove semantic deduplication or fairness.",
+    "Channel selection requires correctly assigned application metadata.",
+    "Only confidence calibration is trained; pretrained neural weights remain frozen."
+  ]
+}

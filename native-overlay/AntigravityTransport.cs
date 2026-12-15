@@ -108,27 +108,39 @@ namespace ProtectedSend
                     var ready = before;
                     if (!String.Equals(original, approved, StringComparison.Ordinal))
                     {
-                        object textPattern;
                         before.Composer.SetFocus();
                         var focused = ReadWindow(target.WindowHandle);
                         if (!SameComposer(before, focused) || !ComposerHasFocus(focused) ||
-                            !MatchesApproved(focused.Composer, original) ||
-                            !focused.Composer.TryGetCurrentPattern(TextPattern.Pattern, out textPattern))
+                            !MatchesApproved(focused.Composer, original) || cancelled() || ModifiersDown())
                         {
                             status = "The native draft cannot be safely selected for cleanup. Nothing was sent.";
                             return false;
                         }
-                        if (!TrySelectNativeDraft(focused, (TextPattern)textPattern, original, cancelled))
+                        object valuePattern;
+                        if (focused.Composer.TryGetCurrentPattern(ValuePattern.Pattern, out valuePattern) &&
+                            !((ValuePattern)valuePattern).Current.IsReadOnly)
                         {
-                            status = "The selected draft did not match the checked text. Nothing was sent.";
-                            return false;
+                            // Prefer the editor's replacement operation over simulated selection.
+                            // Value reads can be stale, so verify through ReadText below before Send.
+                            // A failed/partial SetValue never falls through to keyboard replacement.
+                            ((ValuePattern)valuePattern).SetValue(approved);
                         }
-                        var selectionTarget = ReadWindow(target.WindowHandle);
-                        if (!SameComposer(focused, selectionTarget) || !ComposerHasFocus(selectionTarget) ||
-                            !MatchesApproved(selectionTarget.Composer, original) ||
-                            !SelectionMatches((TextPattern)textPattern, original) ||
-                            cancelled() || ModifiersDown() || !InsertText(approved))
-                            return false;
+                        else
+                        {
+                            object textPattern;
+                            if (!focused.Composer.TryGetCurrentPattern(TextPattern.Pattern, out textPattern) ||
+                                !TrySelectNativeDraft(focused, (TextPattern)textPattern, original, cancelled))
+                            {
+                                status = "The selected draft did not match the checked text. Nothing was sent.";
+                                return false;
+                            }
+                            var selectionTarget = ReadWindow(target.WindowHandle);
+                            if (!SameComposer(focused, selectionTarget) || !ComposerHasFocus(selectionTarget) ||
+                                !MatchesApproved(selectionTarget.Composer, original) ||
+                                !SelectionMatches(selectionTarget.Composer, original) ||
+                                cancelled() || ModifiersDown() || !InsertText(approved))
+                                return false;
+                        }
                         ready = WaitForReadback(focused, approved);
                         if (ready == null)
                         {
@@ -146,8 +158,10 @@ namespace ProtectedSend
                         !SameElement(button, FindButton(last.Scope, SendName)) || !button.Current.IsEnabled) return false;
                     invoked = true;
                     ((InvokePattern)action).Invoke();
-                    status = "Checked draft submitted to Antigravity.";
-                    return true;
+                    bool consumed = WaitForDraftConsumed(ready);
+                    status = consumed ? "Antigravity accepted the checked draft."
+                        : "Send was invoked but acceptance was not confirmed. Check Antigravity before retrying.";
+                    return consumed;
                 }
                 catch (Exception)
                 {
@@ -255,8 +269,10 @@ namespace ProtectedSend
                     }
                     invokeStarted = true;
                     ((InvokePattern)action).Invoke();
-                    status = "Approved text handed to Antigravity.";
-                    return true;
+                    bool consumed = WaitForDraftConsumed(ready);
+                    status = consumed ? "Antigravity accepted the approved draft."
+                        : "Send was invoked but acceptance was not confirmed. Check Antigravity before retrying.";
+                    return consumed;
                 }
                 catch (Exception)
                 {
@@ -282,17 +298,48 @@ namespace ProtectedSend
         {
             // Keyboard packets are queued asynchronously. A bounded wait can observe the app's
             // updated accessibility tree; no further input is sent while waiting.
-            for (int attempt = 0; attempt < 12; attempt++)
+            int attempts = Math.Min(200, 40 + approved.Length / 2048);
+            for (int attempt = 0; attempt < attempts; attempt++)
             {
                 Snapshot current = ReadWindow(expected.Target.WindowHandle);
                 if (!SameComposer(expected, current) || !ComposerHasFocus(current))
                     return null;
                 if (MatchesApproved(current.Composer, approved) && FindButton(current.Scope, SendName) != null)
                     return current;
-                if (attempt < 11)
-                    Thread.Sleep(25);
+                if (attempt + 1 < attempts)
+                    Thread.Sleep(50);
             }
             return null;
+        }
+
+        private static bool WaitForDraftConsumed(Snapshot expected)
+        {
+            // Generating responses can replace Send/Voice with Stop. Confirm consumption
+            // without requiring the pre-send mount controls, and never send a second time.
+            for (int attempt = 0; attempt < 30; attempt++)
+            {
+                var window = AutomationElement.FromHandle(expected.Target.WindowHandle);
+                var composer = FindUniqueVisible(window, new AndCondition(
+                    new PropertyCondition(AutomationElement.NameProperty, ComposerName),
+                    new OrCondition(new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.ComboBox),
+                                    new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Edit))));
+                if (!SameElement(expected.Composer, composer)) return false;
+                uint owner;
+                GetWindowThreadProcessId(expected.Target.WindowHandle, out owner);
+                using (var process = Process.GetProcessById(checked((int)owner)))
+                {
+                    string identity = ConversationIdentity(composer, window, delegate { });
+                    string stamp = owner.ToString(CultureInfo.InvariantCulture) + ":" +
+                        process.StartTime.ToUniversalTime().Ticks.ToString(CultureInfo.InvariantCulture);
+                    if (identity == null || !IsSupportedExecutable(process.MainModule.FileName) ||
+                        !String.Equals(expected.Target.ThreadIdentity, stamp + ":" + identity, StringComparison.Ordinal))
+                        return false;
+                }
+                string text = ReadText(composer);
+                if (text == "" || text == "\n") return true;
+                Thread.Sleep(100);
+            }
+            return false;
         }
 
         internal static string Diagnose(IntPtr hwnd)
@@ -569,7 +616,19 @@ namespace ProtectedSend
         private static bool MatchesApproved(AutomationElement composer, string approved)
         {
             string actual = ReadText(composer);
-            return actual != null && string.Equals(actual, NormalizeLineEndings(approved), StringComparison.Ordinal);
+            return EditorTextMatches(actual, approved);
+        }
+
+        internal static bool EditorTextMatches(string actual, string approved)
+        {
+            if (actual == null || approved == null) return false;
+            actual = NormalizeLineEndings(actual);
+            approved = NormalizeLineEndings(approved);
+            // A text provider may expose one terminal paragraph delimiter which
+            // is not an additional user instruction. Never trim other whitespace,
+            // internal text, multiple delimiters or an unknown suffix.
+            return String.Equals(actual, approved, StringComparison.Ordinal) ||
+                   String.Equals(actual, approved + "\n", StringComparison.Ordinal);
         }
 
         private static string NormalizeLineEndings(string text)
@@ -659,19 +718,23 @@ namespace ProtectedSend
             {
                 if (cancelled() || !ComposerHasFocus(focused) || ModifiersDown())
                     return false;
-                if (SelectionMatches(pattern, original))
+                var current = ReadWindow(focused.Target.WindowHandle);
+                if (!SameComposer(focused, current) || !MatchesApproved(current.Composer, original))
+                    return false;
+                if (SelectionMatches(current.Composer, original))
                     return true;
                 Thread.Sleep(20);
             }
             return false;
         }
 
-        private static bool SelectionMatches(TextPattern pattern, string original)
+        private static bool SelectionMatches(AutomationElement composer, string original)
         {
-            var selection = pattern.GetSelection();
+            object value;
+            if (!composer.TryGetCurrentPattern(TextPattern.Pattern, out value)) return false;
+            var selection = ((TextPattern)value).GetSelection();
             return selection != null && selection.Length == 1 &&
-                String.Equals(NormalizeLineEndings(selection[0].GetText(MaxDraft + 1)),
-                    NormalizeLineEndings(original), StringComparison.Ordinal);
+                EditorTextMatches(selection[0].GetText(MaxDraft + 1), original);
         }
 
         private static bool InsertText(string text)

@@ -1,0 +1,35 @@
+{
+  "live_agent": true,
+  "live_gmail": false,
+  "native_desktop_ui": false,
+  "all_passed": true,
+  "cases": [
+    {
+      "mode": "pass",
+      "passed": true,
+      "agent_exit_code": 0,
+      "hook_events": 2,
+      "executed": true,
+      "original_in_response": true,
+      "filtered_in_response": false
+    },
+    {
+      "mode": "replace",
+      "passed": true,
+      "agent_exit_code": 0,
+      "hook_events": 2,
+      "executed": true,
+      "original_in_response": false,
+      "filtered_in_response": true
+    },
+    {
+      "mode": "block",
+      "passed": true,
+      "agent_exit_code": 0,
+      "hook_events": 1,
+      "executed": false,
+      "original_in_response": false,
+      "filtered_in_response": false
+    }
+  ]
+}
