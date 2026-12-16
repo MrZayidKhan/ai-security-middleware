@@ -187,7 +187,7 @@ namespace ProtectedSend
         internal bool CheckPages()
         {
             BuildWindow();
-            return navigation.Items.Count == 3 &&
+            return navigation.TabStripPlacement == Dock.Top && navigation.Items.Count == 3 &&
                 ((TabItem)navigation.Items[0]).Header.Equals("Protection") &&
                 dashboardTab.Header.Equals("Dashboard") && settingsTab.Header.Equals("Settings");
         }
@@ -203,7 +203,8 @@ namespace ProtectedSend
         {
             var layout = new DockPanel { Background = DesktopTheme.Canvas };
             var brand = DesktopTheme.Label("Protected Send", 30);
-            brand.Margin = new Thickness(28, 21, 28, 17);
+            brand.FontWeight = FontWeights.SemiBold;
+            brand.Margin = new Thickness(28, 21, 28, 14);
             DockPanel.SetDock(brand, Dock.Top);
             layout.Children.Add(brand);
 
@@ -218,14 +219,15 @@ namespace ProtectedSend
                 Margin = new Thickness(0, 8, 0, 18), Foreground = DesktopTheme.Accent };
             protection.Children.Add(progress);
             var commands = new WrapPanel();
-            commands.Children.Add(DesktopTheme.Button("Start protection", delegate { SetPaused(false); }));
+            commands.Children.Add(DesktopTheme.Button("Start protection", delegate { SetPaused(false); }, "primary"));
             commands.Children.Add(DesktopTheme.Button("Stop protection", delegate { SetPaused(true); }));
             protection.Children.Add(commands);
             lastDecision = DesktopTheme.Label("");
             protection.Children.Add(lastDecision);
 
-            navigation = new TabControl { TabStripPlacement = Dock.Left, Background = DesktopTheme.Canvas,
-                BorderThickness = new Thickness(0), Margin = new Thickness(15, 0, 15, 15) };
+            navigation = new TabControl { TabStripPlacement = Dock.Top, Background = DesktopTheme.Canvas,
+                Foreground = DesktopTheme.Text, BorderBrush = DesktopTheme.Line,
+                BorderThickness = new Thickness(0, 1, 0, 0), Margin = new Thickness(26, 0, 26, 15) };
             dashboard = new AuditDashboard(root, audit);
             var protectionTab = Page("Protection", protection);
             dashboardTab = Page("Dashboard", dashboard.Create());
@@ -260,8 +262,11 @@ namespace ProtectedSend
 
         private static TabItem Page(string title, FrameworkElement content)
         {
-            return new TabItem { Header = title, Content = content, MinWidth = 150,
-                Padding = new Thickness(14, 12, 14, 12), FontSize = 16 };
+            return new TabItem { Header = title, Content = content, MinWidth = 128,
+                Margin = new Thickness(0, 0, 7, 5), Padding = new Thickness(15, 9, 15, 9),
+                FontSize = 15, FontWeight = FontWeights.SemiBold, Foreground = DesktopTheme.Text,
+                Background = DesktopTheme.Panel, BorderBrush = DesktopTheme.Line, BorderThickness = new Thickness(1),
+                Template = DesktopTheme.Chrome(typeof(TabItem), new CornerRadius(7), true) };
         }
 
         private FrameworkElement BuildSettings()
@@ -300,7 +305,7 @@ namespace ProtectedSend
             panel.Children.Add(DesktopTheme.Label("Local data and installation", 21));
             var maintenance = new WrapPanel();
             maintenance.Children.Add(DesktopTheme.Button("Reset dashboard history", delegate { ConfirmSetting("reset"); }));
-            maintenance.Children.Add(DesktopTheme.Button("Uninstall Protected Send", delegate { ConfirmSetting("uninstall"); }));
+            maintenance.Children.Add(DesktopTheme.Button("Uninstall Protected Send", delegate { ConfirmSetting("uninstall"); }, "danger"));
             panel.Children.Add(maintenance);
             settingsStatus = DesktopTheme.Label("");
             panel.Children.Add(settingsStatus);

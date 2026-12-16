@@ -5,6 +5,7 @@ using System.IO;
 using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
 
@@ -12,13 +13,14 @@ namespace ProtectedSend
 {
     internal static class DesktopTheme
     {
-        internal static readonly Brush Canvas = Brush("#101620");
-        internal static readonly Brush Panel = Brush("#192433");
+        internal static readonly Brush Canvas = Brush("#101319");
+        internal static readonly Brush Panel = Brush("#181E29");
+        internal static readonly Brush Line = Brush("#303B4D");
         internal static readonly Brush Text = Brush("#F0F4FA");
         internal static readonly Brush Muted = Brush("#A9BDD5");
         internal static readonly Brush Accent = Brush("#89C6FF");
 
-        private static Brush Brush(string color)
+        internal static Brush Brush(string color)
         {
             return (Brush)new BrushConverter().ConvertFromString(color);
         }
@@ -29,10 +31,51 @@ namespace ProtectedSend
                 TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 9) };
         }
 
-        internal static Button Button(string text, RoutedEventHandler action)
+        internal static ControlTemplate Chrome(Type type, CornerRadius radius, bool tab = false)
         {
-            var button = new Button { Content = text, Padding = new Thickness(13, 7, 13, 7),
-                Margin = new Thickness(0, 0, 9, 8), MinHeight = 36 };
+            var frame = new FrameworkElementFactory(typeof(Border));
+            frame.Name = "Frame";
+            frame.SetValue(Border.CornerRadiusProperty, radius);
+            frame.SetValue(Border.BackgroundProperty, new TemplateBindingExtension(Control.BackgroundProperty));
+            frame.SetValue(Border.BorderBrushProperty, new TemplateBindingExtension(Control.BorderBrushProperty));
+            frame.SetValue(Border.BorderThicknessProperty, new TemplateBindingExtension(Control.BorderThicknessProperty));
+            frame.SetValue(Border.PaddingProperty, new TemplateBindingExtension(Control.PaddingProperty));
+            var presenter = new FrameworkElementFactory(typeof(ContentPresenter));
+            presenter.SetValue(ContentPresenter.ContentSourceProperty, tab ? "Header" : "Content");
+            presenter.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
+            frame.AppendChild(presenter);
+            var template = new ControlTemplate(type) { VisualTree = frame };
+            var hover = new Trigger { Property = UIElement.IsMouseOverProperty, Value = true };
+            hover.Setters.Add(new Setter(Border.BorderBrushProperty, Accent, "Frame"));
+            template.Triggers.Add(hover);
+            if (tab) {
+                var active = new Trigger { Property = TabItem.IsSelectedProperty, Value = true };
+                active.Setters.Add(new Setter(Border.BackgroundProperty, Brush("#243956"), "Frame"));
+                active.Setters.Add(new Setter(Border.BorderBrushProperty, Accent, "Frame"));
+                template.Triggers.Add(active);
+            } else if (type == typeof(ListBoxItem)) {
+                var active = new Trigger { Property = ListBoxItem.IsSelectedProperty, Value = true };
+                active.Setters.Add(new Setter(Border.BackgroundProperty, Brush("#243956"), "Frame"));
+                active.Setters.Add(new Setter(Border.BorderBrushProperty, Accent, "Frame"));
+                template.Triggers.Add(active);
+            }
+            return template;
+        }
+
+        internal static Border Surface(UIElement content, Thickness padding)
+        {
+            return new Border { Child = content, Padding = padding, Background = Panel,
+                BorderBrush = Line, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10) };
+        }
+
+        internal static Button Button(string text, RoutedEventHandler action, string tone = "secondary")
+        {
+            var button = new Button { Content = text, Padding = new Thickness(15, 8, 15, 8),
+                Margin = new Thickness(0, 0, 9, 8), MinHeight = 38, FontSize = 14,
+                FontWeight = FontWeights.SemiBold, Cursor = System.Windows.Input.Cursors.Hand,
+                Background = tone == "primary" ? Brush("#244B78") : tone == "danger" ? Brush("#512935") : Panel,
+                Foreground = Text, BorderBrush = Line, BorderThickness = new Thickness(1),
+                Template = Chrome(typeof(Button), new CornerRadius(7)) };
             button.Click += action;
             return button;
         }
@@ -77,7 +120,10 @@ namespace ProtectedSend
         private readonly ComboBox filter = new ComboBox { MinWidth = 155, Margin = new Thickness(0, 0, 10, 8) };
         private readonly ListBox cases = new ListBox { Background = DesktopTheme.Panel, Foreground = DesktopTheme.Text };
         private readonly StackPanel detail = new StackPanel { Margin = new Thickness(17) };
-        private readonly TextBlock totals = DesktopTheme.Label("", 18);
+        private readonly TextBlock[] totals = new TextBlock[4];
+        private readonly Grid outcomeBar = new Grid { Height = 6, Margin = new Thickness(0, 0, 0, 17) };
+        private readonly Brush[] colors = { DesktopTheme.Brush("#70DAB1"), DesktopTheme.Brush("#FFC978"),
+            DesktopTheme.Brush("#BEAFFB"), DesktopTheme.Brush("#FF9199") };
         private readonly TextBlock status = DesktopTheme.Label("");
         private bool loading;
 
@@ -87,10 +133,34 @@ namespace ProtectedSend
         {
             var body = new DockPanel { Margin = new Thickness(26) };
             var header = new StackPanel();
-            header.Children.Add(DesktopTheme.Label("Security Dashboard", 28));
-            header.Children.Add(totals);
+            header.Children.Add(DesktopTheme.Label("Security Dashboard", 30));
+            var metrics = new System.Windows.Controls.Primitives.UniformGrid { Columns = 4, Margin = new Thickness(0, 2, 0, 13) };
+            var names = new[] { "Passed", "Sanitized", "Uncertain · Held", "Malicious · Blocked" };
+            for (int i = 0; i < names.Length; i++) {
+                var card = new StackPanel();
+                var title = DesktopTheme.Label(names[i], 14);
+                title.Foreground = DesktopTheme.Muted;
+                card.Children.Add(title);
+                totals[i] = DesktopTheme.Label("0", 31);
+                totals[i].Foreground = colors[i];
+                totals[i].Margin = new Thickness(0);
+                card.Children.Add(totals[i]);
+                var tile = DesktopTheme.Surface(card, new Thickness(16, 12, 16, 12));
+                if (i < names.Length - 1) tile.Margin = new Thickness(0, 0, 10, 0);
+                metrics.Children.Add(tile);
+            }
+            header.Children.Add(metrics);
+            header.Children.Add(outcomeBar);
             var tools = new WrapPanel();
+            header.Children.Add(DesktopTheme.Label("Case monitor", 20));
             search.ToolTip = "Find a case, finding, or message";
+            search.Background = DesktopTheme.Panel;
+            search.Foreground = DesktopTheme.Text;
+            search.CaretBrush = DesktopTheme.Text;
+            search.BorderBrush = DesktopTheme.Line;
+            search.Padding = new Thickness(10, 6, 10, 6);
+            search.MinHeight = 38;
+            AutomationProperties.SetName(search, "Search cases");
             search.KeyDown += async delegate(object sender, System.Windows.Input.KeyEventArgs e) {
                 if (e.Key == System.Windows.Input.Key.Enter) await Refresh();
             };
@@ -100,7 +170,7 @@ namespace ProtectedSend
             filter.SelectedIndex = 0;
             filter.SelectionChanged += async delegate { await Refresh(); };
             tools.Children.Add(filter);
-            tools.Children.Add(DesktopTheme.Button("Refresh / search", async delegate { await Refresh(); }));
+            tools.Children.Add(DesktopTheme.Button("Refresh / search", async delegate { await Refresh(); }, "primary"));
             header.Children.Add(tools);
             header.Children.Add(status);
             DockPanel.SetDock(header, Dock.Top);
@@ -108,9 +178,13 @@ namespace ProtectedSend
             var split = new Grid();
             split.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2, GridUnitType.Star) });
             split.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(3, GridUnitType.Star) });
-            split.Children.Add(cases);
-            var evidence = new ScrollViewer { Content = detail, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-                Background = DesktopTheme.Panel, Margin = new Thickness(12, 0, 0, 0) };
+            cases.BorderThickness = new Thickness(0);
+            cases.Padding = new Thickness(8);
+            ScrollViewer.SetHorizontalScrollBarVisibility(cases, ScrollBarVisibility.Disabled);
+            split.Children.Add(DesktopTheme.Surface(cases, new Thickness(0)));
+            var evidence = DesktopTheme.Surface(new ScrollViewer { Content = detail,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto }, new Thickness(0));
+            evidence.Margin = new Thickness(12, 0, 0, 0);
             Grid.SetColumn(evidence, 1);
             split.Children.Add(evidence);
             body.Children.Add(split);
@@ -133,17 +207,38 @@ namespace ProtectedSend
                 var document = new JavaScriptSerializer { MaxJsonLength = 64 * 1024 * 1024 }
                     .Deserialize<Dictionary<string, object>>(payload);
                 var counts = document["counts"] as Dictionary<string, object>;
-                totals.Text = String.Format("Allowed {0}     Sanitized {1}     Held {2}     Blocked {3}",
+                var amounts = new[] {
                     Count(counts, "PASS") + Count(counts, "RELEASED"), Count(counts, "SANITIZE"),
                     Count(counts, "UNCERTAIN") + Count(counts, "HOLD_FOR_REVIEW"),
-                    Count(counts, "MALICIOUS_BLOCKED") + Count(counts, "DENY") + Count(counts, "BLOCKED"));
+                    Count(counts, "MALICIOUS_BLOCKED") + Count(counts, "DENY") + Count(counts, "BLOCKED")
+                };
+                outcomeBar.Children.Clear();
+                outcomeBar.ColumnDefinitions.Clear();
+                for (int i = 0; i < amounts.Length; i++) {
+                    totals[i].Text = amounts[i].ToString();
+                    if (amounts[i] == 0) continue;
+                    int column = outcomeBar.ColumnDefinitions.Count;
+                    outcomeBar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(amounts[i], GridUnitType.Star) });
+                    var segment = new Border { Background = colors[i], ToolTip = amounts[i].ToString() };
+                    Grid.SetColumn(segment, column);
+                    outcomeBar.Children.Add(segment);
+                }
                 cases.Items.Clear();
                 foreach (var value in (System.Collections.IEnumerable)document["events"]) {
                     var row = (Dictionary<string, object>)value;
-                    var caption = DesktopTheme.Label("#" + Field(row, "id") + "  " + Field(row, "decision") +
-                         "\n" + Field(row, "reason"), 14);
+                    var caption = new StackPanel();
+                    var kind = Field(row, "event_type").Replace('_', ' ');
+                    var verdict = Field(row, "decision");
+                    var title = DesktopTheme.Label("#" + Field(row, "id") + "  " + kind, 15);
+                    title.FontWeight = FontWeights.SemiBold;
+                    caption.Children.Add(title);
+                    var description = DesktopTheme.Label(verdict + "  ·  " + Field(row, "reason"), 13);
+                    description.Foreground = DesktopTheme.Muted;
+                    caption.Children.Add(description);
                     var item = new ListBoxItem { Content = caption, Tag = row, HorizontalContentAlignment = HorizontalAlignment.Stretch,
-                        Padding = new Thickness(12, 8, 10, 3) };
+                        Margin = new Thickness(0, 0, 0, 6), Background = DesktopTheme.Canvas, BorderBrush = DesktopTheme.Line,
+                        BorderThickness = new Thickness(1), Template = DesktopTheme.Chrome(typeof(ListBoxItem), new CornerRadius(7)),
+                        Padding = new Thickness(12, 9, 10, 1) };
                     cases.Items.Add(item);
                     if (Field(row, "id") == id) cases.SelectedItem = item;
                 }
@@ -159,7 +254,7 @@ namespace ProtectedSend
             var row = selection == null ? null : selection.Tag as Dictionary<string, object>;
             if (row == null) { detail.Children.Add(DesktopTheme.Label("Select an event to see its evidence.")); return; }
             detail.Children.Add(DesktopTheme.Label(Field(row, "reason"), 23));
-            detail.Children.Add(DesktopTheme.Label(Field(row, "decision") + "  •  " + Field(row, "created_at")));
+            detail.Children.Add(DesktopTheme.Label(Field(row, "decision") + "  ·  " + Field(row, "created_at")));
             Add("Task ID", Field(row, "task_id"));
             Dictionary<string, object> data;
             try { data = new JavaScriptSerializer { MaxJsonLength = 8 * 1024 * 1024 }
