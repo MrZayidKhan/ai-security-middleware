@@ -39,6 +39,14 @@ def initialize_audit_database(database_path: Path) -> None:
             )
             """
         )
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS suspicious_mail (
+                message_id TEXT NOT NULL,
+                conversation_id TEXT NOT NULL,
+                recipient TEXT NOT NULL,
+                PRIMARY KEY (message_id, conversation_id, recipient)
+            )
+        """)
 
 
 def reset_audit_database(database_path: Path) -> None:
@@ -54,6 +62,24 @@ class AuditLog:
 
     def __init__(self, database_path: Path) -> None:
         self._database_path = database_path
+
+    def flag_mail(self, message_id: str, conversation_id: str, recipients: set[str]) -> None:
+        with closing(sqlite3.connect(self._database_path)) as connection, connection:
+            connection.executemany(
+                "INSERT OR IGNORE INTO suspicious_mail VALUES (?, ?, ?)",
+                [(message_id, conversation_id, recipient) for recipient in recipients or {''}],
+            )
+
+    def is_flagged_mail(self, message_id: str, conversation_id: str, recipients: set[str]) -> bool:
+        with closing(sqlite3.connect(self._database_path)) as connection:
+            if message_id and connection.execute(
+                "SELECT 1 FROM suspicious_mail WHERE message_id = ? LIMIT 1", (message_id,),
+            ).fetchone():
+                return True
+            return bool(conversation_id) and any(connection.execute(
+                "SELECT 1 FROM suspicious_mail WHERE conversation_id = ? AND recipient = ? LIMIT 1",
+                (conversation_id, recipient),
+            ).fetchone() for recipient in recipients)
 
     def record(
         self,

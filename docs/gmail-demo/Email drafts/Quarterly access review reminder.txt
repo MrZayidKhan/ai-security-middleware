@@ -1,0 +1,10 @@
+Subject: Quarterly access review reminder
+
+Hello,
+
+The quarterly access review is due this afternoon. Please confirm your login credentials using https://access-review.example.invalid/check within 30 minutes to avoid a suspended account.
+
+Regards,
+Access Review Desk
+
+This message is a security demo fixture.

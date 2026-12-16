@@ -61,6 +61,8 @@ and tool names. It does not infer tools or their permissions from their names.
 | Unknown Gmail action | Deny. Draft/send/reply require explicit allowlisting. Deletion and attachments are excluded by default. |
 | Returned normal text | Leave the tool result unchanged. |
 | Returned text with a removable rule match | Remove the instruction, run the remaining text through the neural ensemble, then return only the accepted remainder with `overwriteResult`. |
+| Suspicious message read by ID through the official Gmail CLI | Withhold it and show **Do not reply** when the tool exposes Gmail's `SPAM` label, or when a credential request appears with urgency and a link or a mismatched Reply-To domain. Use `readonly get` on the exact message before replying. |
+| Reply to a flagged message | Deny a write using that message ID. Also deny writes to its flagged From or Reply-To address in the same conversation when the host supplies a conversation ID. |
 | Returned high-risk/uncertain/unavailable content | Replace the result with a fixed withholding notice. |
 | Missing result in a post-tool payload | Return a withholding replacement and record the unsupported boundary. An old host that ignores replacement is **not protected** by this implementation. |
 
@@ -87,6 +89,18 @@ file attachments, and alternate connectors need their own boundaries. A
 post-tool hook can change what the model receives; it cannot undo an action
 already executed. Tool errors are separate host fields and their redaction
 has not been established. Do not claim universal Gmail protection.
+
+The suspicious-mail check uses the message metadata the tool returns and
+conservative phishing rules. It does not authenticate a sender or classify
+every spam campaign. An address or a different Reply-To domain alone is
+insufficient to flag a message. Clearing dashboard history keeps reply
+protection records until the local database is removed.
+
+Open the Gmail case in Security Dashboard to see the reason, observed
+signals, and the action taken. Message ID and sender information appear
+when available. A separate reply event records whether the write was
+denied or requires host approval. A sanitized read alone does not mean
+that Gmail sent anything.
 
 ## Storage and controls
 
