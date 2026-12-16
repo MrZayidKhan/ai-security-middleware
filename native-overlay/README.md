@@ -12,11 +12,10 @@ A waiting status means that protection is not armed for that target. The
 launcher verifies the approved text in the composer before invoking Send.
 The dashboard records composer acceptance separately from inspection.
 
-Use **Gmail setup** to configure the official Antigravity plugin and
-**Dashboard** to view the local audit database. The installer creates a new
-audit database on each successful installation. **Uninstall Protected Send**
-in the Start menu removes the installed app, its Gmail hook, and local audit
-data after confirmation. Antigravity and its Gmail account are separate.
+Use **Settings** for the official Gmail hook, history reset, and uninstall.
+Use **Dashboard** to view the local audit database in the same window.
+Each successful installation clears dashboard history. Uninstall removes
+the installed app, its Gmail hook, and local audit data after confirmation.
 
 The launcher self-test checks native transport logic. Actual Send behavior
 must also be verified in an Antigravity desktop chat.

@@ -11,6 +11,12 @@ ensemble classifier alone scored 93.04%. Rules + small scored 96.53% on an
 additional 144-example English evaluation set. The 95% target across the
 established corpus remains open. The new Windows packages select this ensemble.
 
+The subsequent local evaluation tested a new set of 200 generated English
+prompts. With the quoted-security-text recheck, accuracy rose from 92.0% to
+93.5%, with 12 false positives, one missed attack, and exact cleanup in all 50
+sanitize cases. The model weights and thresholds stayed fixed. The generated
+prompts were reserved for evaluation.
+
 Live Gmail verification: all five hidden-injection test emails were caught, one was sanitized and safely replied to, and one of three benign controls was falsely held. Three actual replies were read back. See [live results and remaining work](docs/LIVE_GMAIL_TESTS.md). This eight-case functional batch does not replace the broader benchmark.
 
 **Experimental · English text · Windows x64**

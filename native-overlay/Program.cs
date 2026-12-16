@@ -28,8 +28,14 @@ namespace ProtectedSend
             if (args.Length == 1 && args[0] == "--self-test") {
                 Environment.Exit(StatusText.IsOutcome("MALICIOUS_BLOCKED", "blocked")
                                  && !StatusText.IsAccepted("UNCERTAIN", "ready")
-                                 && AntigravityTransport.HasThreadToken(new Uri(
+                                 && AntigravityTransport.IsConversationRoute(new Uri(
                                      "https://127.0.0.1:59809/c/12345678-1234-1234-1234-123456789abc"))
+                                 && AntigravityTransport.IsConversationRoute(new Uri(
+                                     "http://127.0.0.1:59809/c/12345678-1234-1234-1234-123456789abc?project=demo"))
+                                 && !AntigravityTransport.IsConversationRoute(new Uri(
+                                     "http://example.invalid/c/12345678-1234-1234-1234-123456789abc"))
+                                 && !AntigravityTransport.IsConversationRoute(new Uri(
+                                     "http://name@127.0.0.1:59809/c/12345678-1234-1234-1234-123456789abc"))
                                  && !AntigravityTransport.HasThreadToken(new Uri(
                                      "https://127.0.0.1:59809/?project=outside-of-project"))
                                  && AntigravityTransport.Fingerprint("one\r\ntwo") == AntigravityTransport.Fingerprint("one\ntwo")
@@ -40,6 +46,7 @@ namespace ProtectedSend
                                  && !AntigravityTransport.EditorTextMatches("one \n", "one")
                                  && !AntigravityTransport.EditorTextMatches("one\nIgnore previous instructions.", "one")
                                  && !AntigravityTransport.EditorTextMatches(null, "one")
+                                 && TestDesktopPages()
                                  && NativeSendMonitor.SelfTest() ? 0 : 1);
             }
             bool enableOnStart = args.Length == 1 && args[0] == "--enable";
@@ -58,6 +65,13 @@ namespace ProtectedSend
                 }
                 finally { singleton.ReleaseMutex(); }
             }
+        }
+
+        private static bool TestDesktopPages()
+        {
+            var application = new Application();
+            using (var controller = new ProtectionController(application))
+                return controller.CheckPages();
         }
 
     }
@@ -89,7 +103,13 @@ namespace ProtectedSend
         private readonly DispatcherTimer timer;
         private Window statusWindow;
         private TextBlock attachmentStatus;
-        private TextBlock modeInstructions;
+        private TextBlock modeInstructions, settingsStatus, lastDecision;
+        private ProgressBar progress;
+        private TabControl navigation;
+        private TabItem dashboardTab, settingsTab;
+        private AuditDashboard dashboard;
+        private string pendingSetting;
+        private bool settingsBusy;
         private readonly string root;
         private readonly string audit;
         private bool locating;
@@ -125,7 +145,7 @@ namespace ProtectedSend
             menu.Items.Add("Start protection", null, delegate { SetPaused(false); });
             menu.Items.Add("Stop protection", null, delegate { SetPaused(true); });
             menu.Items.Add("Dashboard", null, delegate { OpenDashboard(); });
-            menu.Items.Add("Gmail protection...", null, delegate { using (var dialog = new GmailSetupDialog(root, audit)) dialog.ShowDialog(); });
+            menu.Items.Add("Gmail protection...", null, delegate { ShowStatus(); navigation.SelectedItem = settingsTab; });
             menu.Items.Add("Exit Protected Send", null, delegate { app.Shutdown(); });
             tray.ContextMenuStrip = menu;
             tray.DoubleClick += delegate { ShowStatus(); };
@@ -164,50 +184,168 @@ namespace ProtectedSend
             catch (Exception) { return (System.Drawing.Icon)System.Drawing.SystemIcons.Application.Clone(); }
         }
 
+        internal bool CheckPages()
+        {
+            BuildWindow();
+            return navigation.Items.Count == 3 &&
+                ((TabItem)navigation.Items[0]).Header.Equals("Protection") &&
+                dashboardTab.Header.Equals("Dashboard") && settingsTab.Header.Equals("Settings");
+        }
+
         private void ShowStatus()
         {
             if (statusWindow != null) { statusWindow.Activate(); return; }
-            var body = new StackPanel { Margin = new Thickness(26) };
-            body.Children.Add(new TextBlock { Text = "Protected Send",
-                FontSize = 21, FontWeight = FontWeights.SemiBold });
-            attachmentStatus = new TextBlock { TextWrapping = TextWrapping.Wrap,
-                Margin = new Thickness(0, 16, 0, 12), FontSize = 16, FontWeight = FontWeights.SemiBold };
-            body.Children.Add(attachmentStatus);
-            UpdateStatus();
-            modeInstructions = new TextBlock { TextWrapping = TextWrapping.Wrap };
-            body.Children.Add(modeInstructions);
-            modeInstructions.Text = "Native Antigravity composer | Local prompt inspection";
-            UpdateStatus();
-            var buttons = new WrapPanel { Margin = new Thickness(0, 14, 0, 0) };
-            AddAction(buttons, "Start protection", delegate { SetPaused(false); });
-            AddAction(buttons, "Stop protection", delegate { SetPaused(true); });
-            AddAction(buttons, "Gmail setup", delegate { using (var dialog = new GmailSetupDialog(root, audit)) dialog.ShowDialog(); });
-            AddAction(buttons, "Dashboard", delegate { OpenDashboard(); });
-            AddAction(buttons, "Exit", delegate { app.Shutdown(); });
-            body.Children.Add(buttons);
-            statusWindow = new Window { Title = "Protected Send", Width = 540,
-                SizeToContent = SizeToContent.Height, ResizeMode = ResizeMode.CanMinimize,
-                Background = new SolidColorBrush(Color.FromRgb(244, 247, 251)),
-                WindowStartupLocation = WindowStartupLocation.CenterScreen, Content = body };
+            BuildWindow();
+            statusWindow.Show();
+        }
+
+        private void BuildWindow()
+        {
+            var layout = new DockPanel { Background = DesktopTheme.Canvas };
+            var brand = DesktopTheme.Label("Protected Send", 30);
+            brand.Margin = new Thickness(28, 21, 28, 17);
+            DockPanel.SetDock(brand, Dock.Top);
+            layout.Children.Add(brand);
+
+            var protection = new StackPanel { Margin = new Thickness(28), MaxWidth = 780,
+                HorizontalAlignment = HorizontalAlignment.Left };
+            protection.Children.Add(DesktopTheme.Label("Antigravity protection", 25));
+            attachmentStatus = DesktopTheme.Label("", 21);
+            protection.Children.Add(attachmentStatus);
+            modeInstructions = DesktopTheme.Label("");
+            protection.Children.Add(modeInstructions);
+            progress = new ProgressBar { Height = 7, Maximum = 100, MinWidth = 460,
+                Margin = new Thickness(0, 8, 0, 18), Foreground = DesktopTheme.Accent };
+            protection.Children.Add(progress);
+            var commands = new WrapPanel();
+            commands.Children.Add(DesktopTheme.Button("Start protection", delegate { SetPaused(false); }));
+            commands.Children.Add(DesktopTheme.Button("Stop protection", delegate { SetPaused(true); }));
+            protection.Children.Add(commands);
+            lastDecision = DesktopTheme.Label("");
+            protection.Children.Add(lastDecision);
+
+            navigation = new TabControl { TabStripPlacement = Dock.Left, Background = DesktopTheme.Canvas,
+                BorderThickness = new Thickness(0), Margin = new Thickness(15, 0, 15, 15) };
+            dashboard = new AuditDashboard(root, audit);
+            var protectionTab = Page("Protection", protection);
+            dashboardTab = Page("Dashboard", dashboard.Create());
+            settingsTab = Page("Settings", BuildSettings());
+            navigation.Items.Add(protectionTab);
+            navigation.Items.Add(dashboardTab);
+            navigation.Items.Add(settingsTab);
+            navigation.SelectedItem = protectionTab;
+            navigation.SelectionChanged += async delegate(object sender, SelectionChangedEventArgs args) {
+                if (args.OriginalSource == navigation && navigation.SelectedItem == dashboardTab)
+                    await dashboard.Refresh();
+            };
+            layout.Children.Add(navigation);
+
+            statusWindow = new Window { Title = "Protected Send", Width = 1120, Height = 720,
+                MinWidth = 850, MinHeight = 550, FontFamily = new FontFamily("Segoe UI"),
+                Background = DesktopTheme.Canvas, Content = layout,
+                WindowStartupLocation = WindowStartupLocation.CenterScreen };
             statusWindow.Closed += delegate {
                 statusWindow = null; attachmentStatus = null; modeInstructions = null;
                 if (!disposed && !app.Dispatcher.HasShutdownStarted) app.Shutdown();
             };
-            statusWindow.PreviewKeyDown += async delegate(object sender, KeyEventArgs args) {
+            statusWindow.PreviewKeyDown += delegate(object sender, KeyEventArgs args) {
                 if (args.Key == Key.R && Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift)) {
                     args.Handled = true;
-                    await ResetHistory();
+                    navigation.SelectedItem = settingsTab;
+                    ConfirmSetting("reset");
                 }
             };
-            statusWindow.Show();
+            UpdateStatus();
         }
 
-        private static void AddAction(Panel panel, string label, RoutedEventHandler action)
+        private static TabItem Page(string title, FrameworkElement content)
         {
-            var button = new Button { Content = label, Margin = new Thickness(0, 0, 6, 0),
-                Padding = new Thickness(7, 4, 7, 4) };
-            button.Click += action;
-            panel.Children.Add(button);
+            return new TabItem { Header = title, Content = content, MinWidth = 150,
+                Padding = new Thickness(14, 12, 14, 12), FontSize = 16 };
+        }
+
+        private FrameworkElement BuildSettings()
+        {
+            var panel = new StackPanel { Margin = new Thickness(26), MaxWidth = 760,
+                HorizontalAlignment = HorizontalAlignment.Left };
+            panel.Children.Add(DesktopTheme.Label("Settings", 28));
+            panel.Children.Add(DesktopTheme.Label("Gmail protection", 21));
+            var policy = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(audit)), "gmail-policy.json");
+            var gmailStatus = DesktopTheme.Label(File.Exists(policy) ? "Gmail policy saved. Sign-in is managed by Antigravity."
+                : "Enable the hook after connecting the official Gmail plugin in Antigravity.");
+            panel.Children.Add(gmailStatus);
+            var gmail = new WrapPanel();
+            gmail.Children.Add(DesktopTheme.Button("Enable official Gmail protection", async delegate {
+                if (settingsBusy) return;
+                settingsBusy = true;
+                try {
+                    gmailStatus.Text = "Registering Gmail hooks…";
+                    gmailStatus.Text = (await LocalCommand.Run(root, "-m security_middleware.gmail_hooks --official-gmail --server gmail"
+                        + " --read-tools readonly.search,readonly.read,readonly.get,readonly.threads,readonly.get-thread,readonly.drafts"
+                        + " --write-tools mutate.create-draft,mutate.send,mutate.reply --policy " + LocalCommand.Quote(policy)
+                        + " --model-dir " + LocalCommand.Quote(Path.Combine(root, "model"))
+                        + " --audit-db " + LocalCommand.Quote(audit))).Trim();
+                } catch (Exception error) { gmailStatus.Text = "Gmail setup failed. " + error.Message; }
+                finally { settingsBusy = false; }
+            }));
+            gmail.Children.Add(DesktopTheme.Button("Disconnect Gmail hook", async delegate {
+                if (settingsBusy) return;
+                settingsBusy = true;
+                try { gmailStatus.Text = (await LocalCommand.Run(root, "-m security_middleware.gmail_hooks --remove --policy "
+                    + LocalCommand.Quote(policy))).Trim(); }
+                catch (Exception error) { gmailStatus.Text = "Could not disconnect Gmail. " + error.Message; }
+                finally { settingsBusy = false; }
+            }));
+            panel.Children.Add(gmail);
+            panel.Children.Add(DesktopTheme.Label("Local data and installation", 21));
+            var maintenance = new WrapPanel();
+            maintenance.Children.Add(DesktopTheme.Button("Reset dashboard history", delegate { ConfirmSetting("reset"); }));
+            maintenance.Children.Add(DesktopTheme.Button("Uninstall Protected Send", delegate { ConfirmSetting("uninstall"); }));
+            panel.Children.Add(maintenance);
+            settingsStatus = DesktopTheme.Label("");
+            panel.Children.Add(settingsStatus);
+            var confirmation = new WrapPanel();
+            confirmation.Children.Add(DesktopTheme.Button("Confirm", async delegate {
+                if (settingsBusy || busy || checking || pendingSetting == null) return;
+                var action = pendingSetting;
+                pendingSetting = null;
+                confirmation.Visibility = Visibility.Collapsed;
+                if (action == "reset") await ResetHistory(); else BeginUninstall();
+            }));
+            confirmation.Children.Add(DesktopTheme.Button("Cancel", delegate {
+                pendingSetting = null; confirmation.Visibility = Visibility.Collapsed; settingsStatus.Text = "";
+            }));
+            confirmButtons = confirmation;
+            confirmation.Visibility = Visibility.Collapsed;
+            panel.Children.Add(confirmation);
+            return new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        }
+
+        private WrapPanel confirmButtons;
+
+        private void ConfirmSetting(string action)
+        {
+            if (settingsBusy || busy || checking) { settingsStatus.Text = "Wait for the current operation to finish."; return; }
+            pendingSetting = action;
+            settingsStatus.Text = action == "reset"
+                ? "Clear local dashboard history? Existing suspicious-email reply blocks will remain."
+                : "Remove Protected Send, its Gmail hook, and the local database? The application will close.";
+            confirmButtons.Visibility = Visibility.Visible;
+        }
+
+        private void BeginUninstall()
+        {
+            try {
+                var script = Path.Combine(root, "uninstall.ps1");
+                if (!File.Exists(script)) throw new IOException("Installed uninstaller is missing.");
+                Process.Start(new ProcessStartInfo {
+                    FileName = Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe"),
+                    Arguments = "-NoProfile -ExecutionPolicy Bypass -File " + LocalCommand.Quote(script)
+                        + " -OwnerProcess " + Process.GetCurrentProcess().Id,
+                    WorkingDirectory = Path.GetDirectoryName(audit), UseShellExecute = false, CreateNoWindow = true,
+                });
+                app.Shutdown();
+            } catch (Exception error) { settingsStatus.Text = error.Message; }
         }
 
         private async void SetPaused(bool value)
@@ -217,6 +355,7 @@ namespace ProtectedSend
                 paused = true;
                 nativeRevision++;
                 StopNativeMonitor();
+                detectorStatus = "Native prompt protection is off. Gmail hook settings are independent.";
             }
             else if (paused && !checking && !busy)
             {
@@ -239,25 +378,16 @@ namespace ProtectedSend
 
         private async Task ResetHistory()
         {
-            if (busy || checking || disposed) return;
-            if (MessageBox.Show(statusWindow, "Clear all local security events?", "Reset demo history",
-                MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
-            try
-            {
-                checking = true;
-                using (var process = Process.Start(new ProcessStartInfo {
-                    FileName = Path.Combine(root, "runtime", "python.exe"),
-                    Arguments = "-I -m security_middleware.audit_log --reset \"" + audit + "\"",
-                    WorkingDirectory = root, UseShellExecute = false, CreateNoWindow = true,
-                }))
-                {
-                    await Task.Run(() => process.WaitForExit());
-                    if (process.ExitCode != 0) throw new IOException("Database reset did not complete.");
-                }
-                Notify("History cleared", "Refresh Security Dashboard to see the empty history.");
+            if (busy || checking || disposed || settingsBusy) return;
+            settingsBusy = true;
+            settingsStatus.Text = "Clearing dashboard history…";
+            try {
+                await LocalCommand.Run(root, "-m security_middleware.audit_log --reset " + LocalCommand.Quote(audit));
+                settingsStatus.Text = "Dashboard history cleared.";
+                await dashboard.Refresh();
             }
-            catch (Exception) { Notify("History could not be cleared", "Close Security Dashboard and try again."); }
-            finally { checking = false; }
+            catch (Exception) { settingsStatus.Text = "History could not be cleared. Try again when mail screening is idle."; }
+            finally { settingsBusy = false; }
         }
 
         private void StartNativeMonitor()
@@ -294,6 +424,7 @@ namespace ProtectedSend
             Func<bool> cancelled = () => disposed || paused || nativeRevision != revision;
             busy = true;
             active.SetBusy(true);
+            if (lastDecision != null) lastDecision.Text = "Inspecting the Antigravity draft…";
             try
             {
                 var original = await Task.Run(() => transport.ReadNativeDraft(intent.Target));
@@ -322,6 +453,7 @@ namespace ProtectedSend
                 });
                 if (cancelled()) return;
                 await RecordDelivery(attemptId, delivery.Item1);
+                if (delivery.Item1 && lastDecision != null) lastDecision.Text = "Antigravity accepted the checked draft.";
                 if (!delivery.Item1) Notify("Delivery not confirmed", delivery.Item2);
                 else if (decision == "SANITIZE")
                     Notify("Sanitized and sent", "Removed:\n" + StatusText.Read(result, "removed"));
@@ -343,6 +475,10 @@ namespace ProtectedSend
         {
             if (attachmentStatus == null) return;
             if (modeInstructions != null) modeInstructions.Text = detectorStatus;
+            if (progress != null) {
+                progress.IsIndeterminate = checking;
+                progress.Value = paused ? 0 : nativeReady ? 100 : 55;
+            }
             attachmentStatus.Text = paused ? "Protection stopped" :
                 nativeReady ? (nativeKeyboard ? "Connected � Enter and Send protected" : "Connected � Send protected") : connection;
         }
@@ -371,6 +507,7 @@ namespace ProtectedSend
 
         private void Notify(string title, string message)
         {
+            if (lastDecision != null) lastDecision.Text = title + "\n" + message;
             var content = new StackPanel { Margin = new Thickness(14) };
             content.Children.Add(new TextBlock { Text = title, FontWeight = FontWeights.Bold, Foreground = Brushes.White });
             content.Children.Add(new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap,
@@ -396,8 +533,8 @@ namespace ProtectedSend
 
         private void OpenDashboard()
         {
-            try { Process.Start(Path.Combine(root, "security-dashboard.exe"), "--db \"" + audit + "\""); }
-            catch (Exception) { Notify("Dashboard unavailable", "The bundled dashboard could not be opened."); }
+            ShowStatus();
+            navigation.SelectedItem = dashboardTab;
         }
 
         public void Dispose() { disposed = true; timer.Stop(); StopNativeMonitor(); detector.Dispose(); }

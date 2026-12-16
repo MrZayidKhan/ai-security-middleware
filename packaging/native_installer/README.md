@@ -11,24 +11,23 @@ installation has no Python, Ollama, pip, or network setup steps.
    then opens Protected Send and starts protection. Open and focus an existing
    conversation in Antigravity. Type a draft and wait for **Connected** before
    sending. After reopening Protected Send from Start, select **Start protection**.
-3. Open **Security Dashboard** from the same Start menu folder to review decisions.
+3. Select **Dashboard** in the Protected Send window to review decisions.
 
 The install folder is
 `%LOCALAPPDATA%\PromptSecurityMiddleware\ProtectedSend`. An update replaces only
 that install folder if it has the Protected Send setup marker. Each successful installation creates a fresh security database.
-To clear the demo history, focus the **Protected Send** status window and press
-**Ctrl+Shift+R**. Confirm the reset and refresh the dashboard.
+To clear the demo history, choose **Settings → Reset dashboard history**
+and confirm. This clears events and retains suspicious-mail reply protections.
 
-Exit Protected Send and close Security Dashboard. Choose **Protected Send** in
-Windows **Settings → Apps → Installed apps**, or use **Uninstall Protected Send**
-from Start. Confirm with `YES`. This removes the application, its Gmail hook,
-and its local audit data.
+Choose **Settings → Uninstall Protected Send** and confirm inside the app.
+Windows **Installed apps** and the Start menu also provide an uninstaller.
+Uninstall removes the application, its Gmail hook, and its local audit data.
 
 The installer is unsigned. Windows may use its unsigned-app protection prompt.
 Agent applications handle their own installation, login, and connectivity.
 
 To use Gmail protection, connect the official Gmail plugin in Antigravity,
-enable Gmail protection in Protected Send, and restart Antigravity. Use the
+enable Gmail protection in Protected Send’s **Settings**, and restart Antigravity. Use the
 [self-addressed checks](../../docs/GMAIL_INTEGRATION.md) to verify outbound
 blocking and approval before relying on the integration.
 
@@ -41,7 +40,7 @@ bound editor. Check the chat transcript for the actual posted message.
 
 Use `models/pretrained/horizon-ensemble`, containing `small/`, `base/` and the
 fixed ensemble profile. Release packaging requires this profile, authenticates
-both models and excludes score caches. The tray includes Gmail configuration;
+both models and excludes score caches. Settings includes Gmail configuration;
 Antigravity owns its Gmail plugin and account login.
 
 Use an x64 CPython 3.14 build environment with pip. The packager requires:
@@ -57,22 +56,23 @@ Use an x64 CPython 3.14 build environment with pip. The packager requires:
   [deployment and redistribution terms](https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files).
   Supply an approved runtime distribution directory. Do not assemble a
   release by copying DLLs from Windows System32.
-- The verified Horizon model directory, `ProtectedSend.exe` build output,
-  and the x64 Rust `security-dashboard.exe` build.
+- The verified Horizon model directory and the `ProtectedSend.exe` build output.
 
 From the repository root:
 
     .\.venv\Scripts\python.exe packaging/native_installer/build_installer.py stage-runtime --python-archive PATH_TO_PYTHON_ZIP --wheelhouse PATH_TO_WHEELS --project-wheel PATH_TO_PROJECT_WHEEL --vc-runtime-dir PATH_TO_X64_CRT --output dist/installer-build-inputs/runtime
 
     .\native-overlay\build.ps1 -OutputDirectory dist/installer-build-inputs/launcher
-    .\.venv\Scripts\python.exe packaging/native_installer/build_installer.py build --launcher-dir dist/installer-build-inputs/launcher --runtime-dir dist/installer-build-inputs/runtime --model-dir models/pretrained/horizon-ensemble --dashboard PATH_TO_DASHBOARD_EXE --output dist/protected-send-current/Protected-Send-Setup-Windows-x64.exe
+    .\.venv\Scripts\python.exe packaging/native_installer/build_installer.py build --launcher-dir dist/installer-build-inputs/launcher --runtime-dir dist/installer-build-inputs/runtime --model-dir models/pretrained/horizon-ensemble --output dist/protected-send-current/Protected-Send-Setup-Windows-x64.exe
 
 Use a new runtime and installer output path for each rebuild. After verifying
 the replacement, keep the current installer and the offline rebuild inputs.
 The installer already contains a compressed payload, so distributing it inside
 another ZIP creates a second copy with little size benefit. The native payload
 skips NumPy's upstream test directories while keeping its runtime helpers,
-native libraries, and notices. Setup also omits Hugging Face download clients
+native libraries, and notices. The integrated dashboard replaces the bundled
+standalone executable, and Setup excludes ONNX model-development modules.
+Setup also omits Hugging Face download clients
 because the application loads its tokenizers from local files. Both Horizon
 models and their checksums are preserved. Generated files in `dist` stay local.
 

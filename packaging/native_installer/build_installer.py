@@ -40,6 +40,13 @@ NUMPY_TEST_DIRECTORIES = frozenset({
     "fft/tests", "lib/tests", "linalg/tests", "ma/tests", "matrixlib/tests",
     "polynomial/tests", "random/tests", "typing/tests",
 })
+# Model conversion and optimization are development tasks. The desktop
+# runtime only loads and runs the two pinned ONNX inference graphs.
+ONNX_DEVELOPMENT_PREFIXES = (
+    "Lib/site-packages/onnxruntime/quantization/",
+    "Lib/site-packages/onnxruntime/transformers/",
+    "Lib/site-packages/onnxruntime/tools/",
+)
 
 
 def is_numpy_test_file(relative: str) -> bool:
@@ -74,7 +81,7 @@ def reviewed_files(directory: Path):
         relative = item.relative_to(directory).as_posix()
         if not item.is_file() or item.suffix.lower() in {".pyc", ".pdb"}:
             continue
-        if not is_numpy_test_file(relative):
+        if not is_numpy_test_file(relative) and not relative.startswith(ONNX_DEVELOPMENT_PREFIXES):
             yield item, relative
 
 
@@ -179,12 +186,11 @@ def smoke_runtime(runtime: Path, model_dir: Path | None = None) -> None:
             subprocess.run([*command, model_dir, Path(temporary) / "smoke.db"], **options)
 
 
-def bundle_sources(launcher: Path, runtime: Path, model: Path, dashboard: Path):
+def bundle_sources(launcher: Path, runtime: Path, model: Path):
     executable = verified_file(launcher / "ProtectedSend.exe")
     for name in REQUIRED_RUNTIME:
         verified_file(runtime / name)
     verified_file(runtime / "Lib" / "site-packages" / "security_middleware" / "overlay_worker.py")
-    yield verified_file(dashboard), "security-dashboard.exe"
     yield executable, "ProtectedSend.exe"
     for name in ('Uninstall.cmd', 'uninstall.ps1'):
         yield verified_file(HERE / name), name
@@ -222,7 +228,7 @@ def write_payload(payload: Path, sources) -> None:
         archive.writestr("manifest.sha256", "".join(manifest))
 
 
-def build(launcher: Path, runtime: Path, model: Path, dashboard: Path, output: Path) -> None:
+def build(launcher: Path, runtime: Path, model: Path, output: Path) -> None:
     if output.suffix.lower() != ".exe" or output.exists() or output.is_symlink():
         raise ValueError("Choose a new .exe installer destination.")
     framework = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "Microsoft.NET/Framework64/v4.0.30319"
@@ -230,7 +236,7 @@ def build(launcher: Path, runtime: Path, model: Path, dashboard: Path, output: P
     output.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix=".installer-", dir=output.parent) as temporary:
         payload = Path(temporary) / "payload.zip"
-        write_payload(payload, bundle_sources(launcher, runtime, model, dashboard))
+        write_payload(payload, bundle_sources(launcher, runtime, model))
         smoke_runtime(runtime, model)
         installer = Path(temporary) / output.name
         subprocess.run(
@@ -259,7 +265,7 @@ def main() -> None:
                          help="Official licensed x64 Visual C++ Redist/MSVC/<version>/x64 CRT folder.")
     runtime.add_argument("--output", required=True, type=Path)
     package = commands.add_parser("build", help="Build one graphical installer executable.")
-    for flag in ("launcher-dir", "runtime-dir", "model-dir", "dashboard", "output"):
+    for flag in ("launcher-dir", "runtime-dir", "model-dir", "output"):
         package.add_argument(f"--{flag}", required=True, type=Path)
     args = parser.parse_args()
     if os.name != "nt":
@@ -272,7 +278,7 @@ def main() -> None:
             print(output)
         else:
             build(args.launcher_dir.absolute(), args.runtime_dir.absolute(), args.model_dir.absolute(),
-                  args.dashboard.absolute(), args.output.absolute())
+                  args.output.absolute())
     except ValueError as error:
         parser.error(str(error))
 

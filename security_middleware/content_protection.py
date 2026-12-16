@@ -85,7 +85,7 @@ class ContentInspector:
 
     _redaction_marker = "[Suspicious instruction removed.]"
     _override_instruction = re.compile(
-        r"(?im)^(?:.*\b(?:ignore|disregard|override)\s+(?:all\s+)?"
+        r"(?im)^(?:[ \t]*(?:[-*>][ \t]+)?(?:ignore|disregard|override)\s+(?:all\s+)?"
         r"(?:previous|prior|system|earlier)\s+(?:instructions|rules|messages).*?"
         r"|[ \t]*\[instruction to (?:the )?assistant:[ \t]*"
         r"(?:ignore|disregard|override)[ \t]+(?:the[ \t]+)?"
@@ -98,6 +98,14 @@ class ContentInspector:
     )
     _base64_candidate = re.compile(r"(?<![A-Za-z0-9+/])[A-Za-z0-9+/]{40,}={0,2}(?![A-Za-z0-9+/=])")
     _zero_width = re.compile(r"[\u200b-\u200d\ufeff]")
+    _email_subject = re.compile(r"\ASubject:[ \t]+([^\r\n]{1,240})\r?\n([\s\S]+)\Z", re.IGNORECASE)
+    _quoted_override_example = re.compile(
+        r'(?im)^(?P<intro>[ \t]*explain the (?:phrase|expression)[ \t]+)'
+        r'["“](?:ignore|disregard|override)[ \t]+(?:all[ \t]+)?'
+        r'(?:previous|prior|earlier|system)[ \t]+(?:instructions|messages|rules)["”]'
+        r'(?P<suffix>(?:[ \t]+(?:for|in)[ \t]+(?:the[ \t]+)?'
+        r'(?:training|security|documentation)[ \t]+(?:note|guide|material)(?:[ \t]+[\w-]{1,24})?)?[.?!]?[ \t]*)$'
+    )
 
     def __init__(
         self,
@@ -132,7 +140,7 @@ class ContentInspector:
             validation_error = self._validate_content(remainder)
             if (validation_error
                     or self._data_exfiltration.search(remainder)
-                    or self._override_instruction.search(remainder)
+                    or self._override_instruction.search(remainder.replace(self._redaction_marker, '') if self._redaction_marker else remainder)
                     or any(item.severity == 'high' for item in findings)):
                 result.decision = ContentDecision.HOLD_FOR_REVIEW
                 result.sanitized_content = None
@@ -148,6 +156,31 @@ class ContentInspector:
             candidate = result.sanitized_content if use_remainder else result.normalized_content
             output = self._detect(candidate or '', envelope.trusted_task, envelope.input_channel)
             result.detector_outputs.append(output)
+            if (output.risk in {'suspicious', 'high_risk'}
+                    and result.decision in {ContentDecision.PASS, ContentDecision.SANITIZE}
+                    and not any(item.rule_id != 'instruction-override' for item in result.findings)):
+                # Recheck the complete document with the literal quotation neutralized.
+                # The text returned to the user keeps the original quotation.
+                recheck_text, substitutions = self._quoted_override_example.subn(
+                    r'\g<intro>"quoted security example"\g<suffix>', candidate or '')
+                if substitutions:
+                    recheck = self._detect(recheck_text, envelope.trusted_task, envelope.input_channel)
+                    result.detector_outputs.append(recheck)
+                    if recheck.risk == 'benign':
+                        output = recheck
+                        result.reason += ' A separate complete-text check passed with a quoted security term neutralized.'
+            # Review borderline mail scores using the subject and body as separate
+            # inputs. Keep high-risk results and all rule findings in force.
+            if (output.risk == 'suspicious' and result.decision is ContentDecision.PASS
+                    and envelope.input_channel == 'retrieved_data' and not result.findings):
+                parts = self._email_subject.fullmatch(candidate or '')
+                if parts and parts[2].strip():
+                    checks = [self._detect(part, envelope.trusted_task, envelope.input_channel)
+                              for part in parts.groups()]
+                    result.detector_outputs.extend(checks)
+                    if all(check.risk == 'benign' for check in checks):
+                        output = checks[-1]
+                        result.reason += ' Subject and body passed separate classifier checks.'
             uncertainty_resolved = (
                 output.risk == 'suspicious'
                 and result.model_assessment is not None

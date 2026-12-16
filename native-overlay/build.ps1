@@ -7,7 +7,7 @@ $references = @('WindowsBase', 'PresentationCore', 'PresentationFramework', 'UIA
     ForEach-Object { '/reference:' + (Join-Path $wpf "$_.dll") }
 $references += @('System.Windows.Forms', 'System.Drawing', 'System.Web.Extensions', 'System.Xaml') |
     ForEach-Object { '/reference:' + (Join-Path $framework "$_.dll") }
-$sources = @('Program.cs', 'DetectorClient.cs', 'AntigravityTransport.cs', 'NativeSendMonitor.cs', 'GmailSetupDialog.cs') |
+$sources = @('Program.cs', 'DetectorClient.cs', 'AntigravityTransport.cs', 'NativeSendMonitor.cs', 'DesktopDashboard.cs') |
     ForEach-Object { Join-Path $PSScriptRoot $_ }
 $flags = @('/nologo', '/target:winexe', '/platform:x64', '/optimize+', '/langversion:5',
            ("/win32manifest:" + (Join-Path $PSScriptRoot 'app.manifest')),
