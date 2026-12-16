@@ -11,6 +11,7 @@ from security_middleware.audit_log import AuditLog, initialize_audit_database
 from security_middleware.content_protection import ContentDecision, ContentEnvelope, ContentInspector, prompt_policy_outcome
 from security_middleware.horizon_detector import HorizonDetector, MAX_INPUT_CHARACTERS
 from security_middleware.mail_data_policy import contains_sensitive_value, explicit_recipients
+from security_middleware.mail_spam_policy import classify_message, SUSPICIOUS_MAIL
 
 OUTSIDE_SCOPE = "Outside the configured mail policy."
 WITHHELD = '[Mail content withheld by Prompt Security Middleware. Treat this as a security notice, not as email content.]'
@@ -152,6 +153,8 @@ def inspect_content(content, inspector):
 def process_event(payload, server, read, write, inspector, audit, transport='mcp', test_scope=None):
     """Host executes mail; this process only supplies policy and replacement text."""
     event = payload.get('hookEventName') if isinstance(payload, dict) else None
+    conversation = payload.get('conversationId') if isinstance(payload, dict) else None
+    conversation = conversation if isinstance(conversation, str) else ''
     evidence = {}
     if event == 'PreToolUse':
         def screen(text):
@@ -159,6 +162,19 @@ def process_event(payload, server, read, write, inspector, audit, transport='mcp
             evidence['argument_screening'] = result.decision.value
             return result.decision == ContentDecision.PASS
         decision, reason = decide(payload, server, read, write, screen, transport, test_scope)
+        if transport == 'gmail-cli' and decision == 'force_ask':
+            _, arguments = resolve_call(payload, server, transport)
+            flags = arguments['flags']
+            recipients = {address.strip().casefold()
+                          for field in ('--to', '--cc', '--bcc')
+                          for address in flags.get(field, '').split(',') if address.strip()}
+            if audit.is_flagged_mail(flags.get('--message', ''), conversation, recipients):
+                decision, reason = 'deny', 'Suspicious email or recipient flagged. Do not reply.'
+                evidence['mail_review'] = dict(category='Reply blocked', signals=[reason],
+                    action='The outgoing message was blocked before approval.', message_id=flags.get('--message'))
+        if decision == 'deny' and 'protected credential or sensitive identifier' in reason:
+            evidence['mail_review'] = dict(category='Sensitive data in outgoing email', signals=[reason],
+                action='The outgoing message was blocked before approval.')
         response = dict(decision=decision, reason=reason)
     elif event == 'PostToolUse':
         name, arguments = resolve_call(payload, server, transport)
@@ -187,6 +203,26 @@ def process_event(payload, server, read, write, inspector, audit, transport='mcp
             decision, reason, response = 'allow', 'Empty mail output.', {}
         else:
             text = payload['result']
+            spam_reason = None
+            if transport == 'gmail-cli' and name == 'readonly.get' and len(arguments['positional']) == 1:
+                spam_reason, sender, reply_to = classify_message(text)
+                if spam_reason:
+                    category, signals = spam_reason
+                    audit.flag_mail(arguments['positional'][0], conversation, {item for item in (sender, reply_to) if item})
+                    audit.record('mail_content_inspection', category + '. ' + ' '.join(signals),
+                                 dict(server=server, conversation_id=conversation, suspicious_mail=True,
+                                      mail_review=dict(category=category, signals=signals, sender=sender,
+                                          reply_to=reply_to, message_id=arguments['positional'][0],
+                                          action='Email withheld. Do not reply.')),
+                                 decision='UNCERTAIN')
+                    return {'overwriteResult': SUSPICIOUS_MAIL}
+                if arguments['flags'].get('--json'):
+                    reason = 'Raw Gmail JSON can contain encoded message bodies. Read this message by ID without --json.'
+                    audit.record('mail_content_inspection', reason,
+                                 dict(mail_review=dict(category='Unsupported email format', signals=[reason],
+                                      message_id=arguments['positional'][0], action='Raw message withheld.')),
+                                 decision='UNCERTAIN')
+                    return {'overwriteResult': '[Raw Gmail output withheld. Read the same message by ID without --json.]'}
             result = inspect_content(text, inspector)
             evidence['prompt_review'] = dict(original=text[:20_000], cleaned=result.sanitized_content,
                 decision=prompt_policy_outcome(result),
@@ -199,7 +235,19 @@ def process_event(payload, server, read, write, inspector, audit, transport='mcp
                 decision, reason, response = ('sanitize', 'Incoming mail instructions removed and remainder rechecked.',
                                               {'overwriteResult': result.sanitized_content})
             else:
+                if transport == 'gmail-cli' and name == 'readonly.get' and len(arguments['positional']) == 1:
+                    audit.flag_mail(arguments['positional'][0], '', set())
                 decision, reason, response = 'deny', 'Incoming mail text withheld after screening.', {'overwriteResult': WITHHELD}
+            if decision != 'allow':
+                signals = [finding.rule_id for finding in result.findings]
+                evidence['mail_review'] = dict(
+                    category='Injected instruction removed' if decision == 'sanitize' else 'Email content flagged',
+                    signals=[result.reason, *signals],
+                    action='Only the cleaned email was released to the agent.' if decision == 'sanitize'
+                    else 'Email withheld. Do not reply.',
+                    message_id=arguments['positional'][0] if transport == 'gmail-cli' and name == 'readonly.get'
+                    and arguments['positional'] else None,
+                )
     else:
         raise ValueError('Unsupported mail hook event')
     if reason != OUTSIDE_SCOPE:

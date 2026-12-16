@@ -526,6 +526,10 @@ fn event_detail(ui: &mut egui::Ui, event: &Event, database: &Path) {
                     ui.label(&event.reason);
                     ui.separator();
                     let parsed = serde_json::from_str::<serde_json::Value>(&event.details_json).ok();
+                    if matches!(event.event_type.as_str(), "mail_content_inspection" | "mail_action_policy") {
+                        mail_review(ui, event, parsed.as_ref());
+                        return;
+                    }
                     if let Some(review) = parsed.as_ref().and_then(|value| value.get("prompt_review")) {
                         prompt_review(ui, event.id, review, database);
                         return;
@@ -542,12 +546,70 @@ fn event_detail(ui: &mut egui::Ui, event: &Event, database: &Path) {
         });
 }
 
+fn mail_review(ui: &mut egui::Ui, event: &Event, details: Option<&serde_json::Value>) {
+    ui.heading(if event.event_type == "mail_action_policy" {
+        "Gmail action"
+    } else {
+        "Email inspection"
+    });
+    if let Some(review) = details.and_then(|value| value.get("mail_review")) {
+        for (field, label) in [
+            ("category", "Issue"),
+            ("action", "What happened"),
+            ("sender", "From"),
+            ("reply_to", "Reply-To"),
+            ("message_id", "Message ID"),
+        ] {
+            if let Some(value) = review[field].as_str().filter(|value| !value.is_empty()) {
+                ui.add(Label::new(format!("{label}: {value}")).selectable(true).wrap());
+            }
+        }
+        if let Some(signals) = review["signals"].as_array().filter(|items| !items.is_empty()) {
+            ui.separator();
+            ui.heading("Why it was flagged");
+            for signal in signals.iter().filter_map(serde_json::Value::as_str) {
+                ui.add(Label::new(signal).selectable(true).wrap());
+            }
+        }
+    }
+    if let Some(review) = details.and_then(|value| value.get("prompt_review")) {
+        ui.separator();
+        inspection_evidence(ui, review);
+        if review["decision"].as_str() == Some("SANITIZE") {
+            if let Some(cleaned) = review["cleaned"].as_str().filter(|text| !text.is_empty()) {
+                ui.separator();
+                ui.heading("Cleaned email returned by the hook");
+                ui.add(Label::new(cleaned).selectable(true).wrap());
+            }
+        }
+        if let Some(original) = review["original"].as_str() {
+            ui.collapsing("Original email evidence", |ui| {
+                if review["original_truncated"].as_bool() == Some(true) {
+                    ui.label("This excerpt was shortened for the event log.");
+                }
+                ui.add(Label::new(original).selectable(true).wrap());
+            });
+        }
+    }
+}
+
 fn prompt_review(ui: &mut egui::Ui, event_id: i64, review: &serde_json::Value, database: &Path) {
     ui.heading("Original prompt");
     if let Some(original) = review["original"].as_str() {
         ui.add(Label::new(original).selectable(true).wrap());
     }
     ui.separator();
+    inspection_evidence(ui, review);
+    ui.separator();
+    if review["decision"].as_str() == Some("MALICIOUS_BLOCKED") {
+        ui.label("Malicious · Blocked by policy. This event cannot be released.");
+        return;
+    }
+    ui.heading("Prompt to resubmit");
+    resubmit_prompt(ui, event_id, review, database);
+}
+
+fn inspection_evidence(ui: &mut egui::Ui, review: &serde_json::Value) {
     ui.heading("Flagged text");
     if let Some(findings) = review["findings"].as_array().filter(|items| !items.is_empty()) {
         for finding in findings {
@@ -562,12 +624,9 @@ fn prompt_review(ui: &mut egui::Ui, event_id: i64, review: &serde_json::Value, d
             ui.label(format!("Horizon: {risk}"));
         }
     }
-    ui.separator();
-    if review["decision"].as_str() == Some("MALICIOUS_BLOCKED") {
-        ui.label("Malicious · Blocked by policy. This event cannot be released.");
-        return;
-    }
-    ui.heading("Prompt to resubmit");
+}
+
+fn resubmit_prompt(ui: &mut egui::Ui, event_id: i64, review: &serde_json::Value, database: &Path) {
     let token = review["acp_token"].as_str();
     if token.is_some() {
         ui.label("Edit the prompt within two minutes. The adapter rechecks it before sending it to the waiting chat.");
