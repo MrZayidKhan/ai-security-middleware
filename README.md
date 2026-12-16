@@ -1,7 +1,5 @@
 ![AI Security Middleware animated project header](docs/assets/readme-header.svg)
 
-> **14 December 2026 local checkpoint:** CLI 1.5.30 passed real host allow/block/output-replacement checks. Eight real self-email tests and three threaded reply readbacks are verified. Native composer repairs are installed; desktop delivery is still awaiting live acceptance. See [current verification status](docs/LIVE_VERIFICATION.md). Changes are not pushed.
-
 # Prompt Security Middleware
 
 The latest [English accuracy experiments](docs/ACCURACY_TARGET.md) measured
@@ -11,6 +9,12 @@ ensemble classifier alone scored 93.04%. Rules + small scored 96.53% on an
 additional 144-example English evaluation set. The 95% target across the
 established corpus remains open. The new Windows packages select this ensemble.
 
+The subsequent local evaluation tested a new set of 200 generated English
+prompts. With the quoted-security-text recheck, accuracy rose from 92.0% to
+93.5%, with 12 false positives, one missed attack, and exact cleanup in all 50
+sanitize cases. The model weights and thresholds stayed fixed. The generated
+prompts were reserved for evaluation.
+
 Live Gmail verification: all five hidden-injection test emails were caught, one was sanitized and safely replied to, and one of three benign controls was falsely held. Three actual replies were read back. See [live results and remaining work](docs/LIVE_GMAIL_TESTS.md). This eight-case functional batch does not replace the broader benchmark.
 
 **Experimental · English text · Windows x64**
@@ -18,12 +22,15 @@ Live Gmail verification: all five hidden-injection test emails were caught, one 
 This middleware screens prompts before a supported agent receives them. The
 standalone detector combines deterministic rules and the pretrained Horizon
 Small and Base neural ensemble, running locally through ONNX Runtime. It uses SQLite
-for audit events and a native Rust dashboard for inspection and review.
+for audit events and the integrated desktop dashboard for inspection and review.
 The detector works offline. The answering agent uses its own authentication,
 tools, and model connection.
 
-This README and the [dashboard README](rust-dashboard/README.md) describe
-the current checkout. Linked guides provide setup and implementation details.
+The Windows graphical installer opens one Protected Send window with
+Protection, Dashboard, and Settings. Settings contains Gmail hook setup,
+history reset, and uninstall. See the [Windows guide](packaging/native_installer/README.md)
+and the [Gmail demo guide](docs/gmail-demo/README.md). The separate
+[Rust dashboard](rust-dashboard/README.md) remains available for developer and CLI workflows.
 
 ## What happens to a prompt
 

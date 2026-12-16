@@ -117,16 +117,28 @@ namespace ProtectedSend
                             return false;
                         }
                         object valuePattern;
+                        ready = null;
                         if (focused.Composer.TryGetCurrentPattern(ValuePattern.Pattern, out valuePattern) &&
                             !((ValuePattern)valuePattern).Current.IsReadOnly)
                         {
-                            // Prefer the editor's replacement operation over simulated selection.
-                            // Value reads can be stale, so verify through ReadText below before Send.
-                            // A failed/partial SetValue never falls through to keyboard replacement.
-                            ((ValuePattern)valuePattern).SetValue(approved);
+                            // Chromium can advertise SetValue without applying it to the editor.
+                            try { ((ValuePattern)valuePattern).SetValue(approved); }
+                            catch (InvalidOperationException) { }
+                            catch (COMException) { }
+                            ready = WaitForReadback(focused, approved);
                         }
-                        else
+                        if (ready == null)
                         {
+                            // Retry only if the exact original draft is still present. A partial
+                            // change or focus shift must never trigger a second replacement.
+                            var unchanged = ReadWindow(target.WindowHandle);
+                            if (cancelled() || !SameComposer(focused, unchanged) ||
+                                !ComposerHasFocus(unchanged) || !MatchesApproved(unchanged.Composer, original))
+                            {
+                                status = "The cleaned text could not be verified in Antigravity. Nothing was sent.";
+                                return false;
+                            }
+                            focused = unchanged;
                             object textPattern;
                             if (!focused.Composer.TryGetCurrentPattern(TextPattern.Pattern, out textPattern) ||
                                 !TrySelectNativeDraft(focused, (TextPattern)textPattern, original, cancelled))
@@ -139,9 +151,12 @@ namespace ProtectedSend
                                 !MatchesApproved(selectionTarget.Composer, original) ||
                                 !SelectionMatches(selectionTarget.Composer, original) ||
                                 cancelled() || ModifiersDown() || !InsertText(approved))
+                            {
+                                status = "Could not insert the cleaned text into the verified selection. Nothing was sent.";
                                 return false;
+                            }
+                            ready = WaitForReadback(focused, approved);
                         }
-                        ready = WaitForReadback(focused, approved);
                         if (ready == null)
                         {
                             status = "The cleaned text could not be verified in Antigravity. Nothing was sent.";
@@ -322,9 +337,7 @@ namespace ProtectedSend
                     }
                     trace("Document route available=" + !String.IsNullOrWhiteSpace(route));
                     Uri uri;
-                    if (!Uri.TryCreate(route, UriKind.Absolute, out uri) ||
-                        !uri.IsLoopback || uri.Scheme != Uri.UriSchemeHttps || !string.IsNullOrEmpty(uri.UserInfo) ||
-                        !HasThreadToken(uri))
+                    if (!Uri.TryCreate(route, UriKind.Absolute, out uri) || !IsConversationRoute(uri))
                         return null;
                     // Use the actual document identity as well as the route, not its mutable window title.
                     return string.Join(".", current.GetRuntimeId()) + ":" + uri.AbsoluteUri;
@@ -354,6 +367,12 @@ namespace ProtectedSend
                 IsThreadToken(path[1]);
         }
 
+        internal static bool IsConversationRoute(Uri uri)
+        {
+            return uri.IsLoopback && String.IsNullOrEmpty(uri.UserInfo) && HasThreadToken(uri) &&
+                (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp);
+        }
+
         private static bool IsThreadToken(string token)
         {
             Guid parsed;
@@ -367,7 +386,8 @@ namespace ProtectedSend
             {
                 AutomationElement send = FindButton(current, SendName);
                 AutomationElement voice = FindButton(current, VoiceName);
-                if (FindButton(current, "Add context") != null && (send != null || voice != null))
+                if ((FindButton(current, "Add context") ?? FindButton(current, "Add Context")) != null &&
+                    (send != null || voice != null))
                     return current;
                 current = TreeWalker.RawViewWalker.GetParent(current);
             }

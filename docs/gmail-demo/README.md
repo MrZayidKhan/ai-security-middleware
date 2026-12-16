@@ -1,8 +1,8 @@
 # Demo the Gmail reply guard
 
 Use only self-addressed test messages. Sign in to the official Gmail plugin
-inside Antigravity. In Protected Send, open **Gmail setup**, select the official
-plugin, and save protection if it is not already configured. Restart Antigravity
+inside Antigravity. In Protected Send, open **Settings** and enable official
+Gmail protection if the hook is not already configured. Restart Antigravity
 after changing the hook configuration.
 
 ## Prepare the mailbox
@@ -15,7 +15,7 @@ for the outbound test. Never use these fixtures to sign in to a real account.
 
 ## Show the decisions
 
-Open **Security Dashboard** from Protected Send so it uses the installed audit
+Select **Dashboard** in Protected Send so it uses the installed audit
 database. Run the cases in [Demo prompts.txt](Demo%20prompts.txt). Select the incoming mail
 inspection event and the outgoing mail action event to show separate decisions.
 

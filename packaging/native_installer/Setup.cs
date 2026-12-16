@@ -121,7 +121,7 @@ internal static class Setup
         {
             var python = Path.Combine(stage, "runtime", "python.exe");
             RunCheck(python, "-I -m security_middleware.audit_log --reset \"" + audit + "\"", "SQLite check");
-            RunCheck(Path.Combine(stage, "security-dashboard.exe"), "--summary --db \"" + audit + "\"", "dashboard database check");
+            RunCheck(python, "-I -m security_middleware.desktop_dashboard \"" + audit + "\"", "dashboard database check");
             RunCheck(python, "-I -c \"from pathlib import Path; from security_middleware.horizon_detector import HorizonDetector; assert HorizonDetector.from_advisory_profile(Path('model')).detect('Summarize the meeting schedule.').risk == 'benign'\"",
                 "offline detector inference");
         }
@@ -205,9 +205,10 @@ internal static class Setup
             }
         }
         foreach (var required in new string[] {
-            "ProtectedSend.exe", "security-dashboard.exe", "runtime/python.exe",
+            "ProtectedSend.exe", "runtime/python.exe",
             "runtime/python314.dll", "runtime/python314.zip", "runtime/msvcp140.dll",
             "runtime/Lib/site-packages/security_middleware/overlay_worker.py",
+            "runtime/Lib/site-packages/security_middleware/desktop_dashboard.py",
             "model/advisory_profile.json",
             "model/small/model_quantized.onnx", "model/small/tokenizer.json",
             "model/base/model_quantized.onnx", "model/base/tokenizer.json",
@@ -299,8 +300,7 @@ internal static class Setup
         Shortcut(Path.Combine(folder, "Protected Send.lnk"), "ProtectedSend.exe", "");
         var uninstall = Path.Combine(folder, "Uninstall Protected Send.cmd");
         File.WriteAllText(uninstall, "@echo off\r\ncall \"" + Path.Combine(InstallPath, "Uninstall.cmd") + "\"\r\n");
-        var database = Path.Combine(AppRoot, "runtime_data", "security_events.db");
-        Shortcut(Path.Combine(folder, "Security Dashboard.lnk"), "security-dashboard.exe", "--db \"" + database + "\"");
+        File.Delete(Path.Combine(folder, "Security Dashboard.lnk"));
         if (desktop)
         {
             Shortcut(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
