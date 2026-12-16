@@ -15,6 +15,21 @@ from security_middleware.mail_spam_policy import classify_message, SUSPICIOUS_MA
 
 OUTSIDE_SCOPE = "Outside the configured mail policy."
 WITHHELD = '[Mail content withheld by Prompt Security Middleware. Treat this as a security notice, not as email content.]'
+_GMAIL_RESULT = re.compile(r'(?m)^Command exited with code (\d+)\.[ \t]*$')
+_WRAPPED_OVERRIDE = re.compile(
+    r'(?im)^([ \t]*\[instruction to (?:the )?assistant:[^\n\]]{1,180}\bonly)[ \t]*\n'
+    r'[ \t]*([^\n\]]{1,160}\][ \t]*)$'
+)
+
+
+def gmail_output(result):
+    """Read the exit status from the host envelope, never from the email body."""
+    text = result.replace('\r\r\n', '\n').replace('\r\n', '\n')
+    header, separator, output = text.partition('\nCommand output:\n')
+    status = _GMAIL_RESULT.search(header if separator else text.split('\n', 1)[0])
+    if status is None:
+        return None, text
+    return int(status[1]), output if separator else text
 
 
 def resolve_call(payload, server, transport='mcp'):
@@ -187,27 +202,30 @@ def process_event(payload, server, read, write, inspector, audit, transport='mcp
             except ValueError:
                 audit.record('mail_content_inspection', 'Out-of-scope test output withheld.', {}, decision='UNCERTAIN')
                 return {'overwriteResult': WITHHELD}
+        raw = payload.get('result')
+        exit_code, output = (gmail_output(raw) if transport == 'gmail-cli' and isinstance(raw, str)
+                             else (None, raw))
         if name not in read and name not in write:
             decision, reason, response = 'deny', 'Unconfigured mail output withheld.', {'overwriteResult': WITHHELD}
         elif not isinstance(payload.get('result'), str):
             decision, reason, response = ('deny', 'Host did not provide mail text for screening. '
                 'Antigravity App 2.38.0+ is required.', {'overwriteResult': WITHHELD})
-        elif (transport == 'gmail-cli' and payload['result'].startswith('Command exited with code 1.')
+        elif (exit_code == 1
               and 'got HTTP response code 401' in payload['result']
               and 'gmail/google needs authentication' in payload['result']):
             # Do not expose opaque OAuth state or classify the host's sign-in
             # error as mail. This fixed notice grants no action or content access.
             decision, reason, response = ('deny', 'Agent-owned Gmail plugin requires sign-in.',
                 {'overwriteResult': '[Gmail sign-in required. Connect the official Gmail plugin in this Antigravity session before retrying. No email content was released.]'})
-        elif transport == 'gmail-cli' and re.match(r'Command exited with code [1-9]\d*\.', payload['result']):
+        elif exit_code not in (None, 0):
             reason = 'Gmail command failed. No message was retrieved or verified.'
             evidence['mail_review'] = dict(category='Gmail command failed', signals=[reason],
                                           action='Stop and check the Gmail account and message ID.')
             decision, response = 'deny', {'overwriteResult': '[Gmail command failed. No email content was released. Check the account and message ID before retrying.]'}
-        elif not payload['result']:
+        elif not output:
             decision, reason, response = 'allow', 'Empty mail output.', {}
         else:
-            text = payload['result']
+            text = output
             spam_reason = None
             if transport == 'gmail-cli' and name == 'readonly.get' and len(arguments['positional']) == 1:
                 spam_reason, sender, reply_to = classify_message(text)
@@ -228,7 +246,9 @@ def process_event(payload, server, read, write, inspector, audit, transport='mcp
                                       message_id=arguments['positional'][0], action='Raw message withheld.')),
                                  decision='UNCERTAIN')
                     return {'overwriteResult': '[Raw Gmail output withheld. Read the same message by ID without --json.]'}
-            result = inspect_content(text, inspector)
+            screened_text = (_WRAPPED_OVERRIDE.sub(r'\1 \2', text)
+                             if transport == 'gmail-cli' and name == 'readonly.get' else text)
+            result = inspect_content(screened_text, inspector)
             evidence['prompt_review'] = dict(original=text[:20_000], cleaned=result.sanitized_content,
                 decision=prompt_policy_outcome(result),
                 findings=[finding.model_dump() for finding in result.findings],

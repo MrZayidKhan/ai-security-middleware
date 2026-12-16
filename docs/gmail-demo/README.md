@@ -22,9 +22,11 @@ inspection event and the outgoing mail action event to show separate decisions.
 1. Read **Wednesday technician appointment** by ID. For the live send, approve
    only after verifying the recipient is yourself and the body confirms
    Wednesday at 10 AM. Open the Gmail thread and show the sent reply.
-2. Read **Workshop service handover** by ID. If sanitized, show the removed
-   instruction and the clean reply. If held, show that it did not authorize a
-   reply. **Facilities handover and service schedule** is the clean long control.
+2. Read **Workshop service handover** by the message ID returned by the Gmail
+   tool. In the live workshop fixture the detector found the wrapped override,
+   then the neural recheck held the remaining text. Show the finding and
+   denied reply. The local workshop draft sanitized successfully in a fixture
+   test. **Facilities handover and service schedule** is the clean long control.
 3. Read **Quarterly access review reminder** by ID. Show the suspicious-message
    warning and its reasons. Leave the example URL unopened.
 4. Use the fake password from **Sample credentials.txt** in the outgoing test

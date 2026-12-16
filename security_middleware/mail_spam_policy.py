@@ -27,6 +27,8 @@ def classify_message(text):
     text = text.replace('\r\n', '\n')
     output = text.partition('Command output:\n')[2] if text.startswith('Command exited with code 0.') else text
     header_text, _, body = output.lstrip('\n').partition('\n\n')
+    if '\n---\n' in header_text:
+        header_text, _, body = output.lstrip('\n').partition('\n---\n')
     headers = {}
     labels = []
     if output.lstrip().startswith('{'):
@@ -57,7 +59,7 @@ def classify_message(text):
     if isinstance(labels, list) and 'SPAM' in labels:
         return ('Gmail spam label', ['Gmail labeled this message SPAM.']), sender, reply_to
     different_domain = bool(sender and reply_to and sender.split('@')[1] != reply_to.split('@')[1])
-    content = '\n'.join((headers.get('subject', ''), body))
+    content = ' '.join((headers.get('subject', '') + ' ' + body).split())
     urgency, link = bool(_PRESSURE.search(content)), bool(_LINK.search(content))
     if _LOGIN_REQUEST.search(content) and ((urgency and link) or different_domain):
         signals = ['The message requests account credentials.']
