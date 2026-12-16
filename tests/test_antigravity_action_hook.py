@@ -173,7 +173,12 @@ def test_spam_and_phishing_prevent_a_reply_to_the_flagged_message(tmp_path):
     assert run('PostToolUse', 'gmail readonly get 123abc', phishing) == {'overwriteResult': SUSPICIOUS_MAIL}
     review = audit.recent()[0].details['mail_review']
     assert review['category'] == 'Possible phishing'
-    assert len(review['signals']) == 2
+    assert review['signals'] == [
+        'The message requests account credentials.',
+        'The message pressures the recipient to act quickly.',
+        'The message contains a web link.',
+        'The Reply-To domain differs from the From domain.',
+    ]
     assert review['sender'] == 'support@example.test'
     assert review['reply_to'] == 'box@other.test'
     assert run('PostToolUse', 'gmail readonly get 456def', spam) == {'overwriteResult': SUSPICIOUS_MAIL}
