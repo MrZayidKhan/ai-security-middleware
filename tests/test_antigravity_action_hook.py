@@ -72,6 +72,20 @@ def test_gmail_auth_error_releases_only_fixed_notice_without_oauth_state(tmp_pat
     assert 'requires sign-in' in AuditLog(database).recent()[0].reason
 
 
+def test_failed_gmail_read_is_withheld_and_not_counted_as_passed(tmp_path):
+    database = tmp_path / 'audit.db'
+    initialize_audit_database(database)
+    audit = AuditLog(database)
+    payload = dict(hookEventName='PostToolUse', toolCall=dict(name='run_command',
+        args=dict(CommandLine='gmail readonly get 123abc')),
+        result='Command exited with code 1.\ngetting message: Error 404: notFound')
+    response = process_event(payload, 'gmail', ['readonly.get'], [], None, audit, 'gmail-cli')
+    assert 'No email content was released' in response['overwriteResult']
+    assert '404' not in response['overwriteResult']
+    assert audit.recent()[0].decision == 'UNCERTAIN'
+    assert audit.recent()[0].details['mail_review']['category'] == 'Gmail command failed'
+
+
 def test_resources_cannot_bypass_configured_server_allowlist():
     payload = dict(hookEventName='PreToolUse', toolCall=dict(name='read_resource',
                     args=dict(ServerName='mail', Uri='mail://inbox')))

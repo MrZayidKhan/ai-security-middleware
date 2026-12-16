@@ -199,6 +199,11 @@ def process_event(payload, server, read, write, inspector, audit, transport='mcp
             # error as mail. This fixed notice grants no action or content access.
             decision, reason, response = ('deny', 'Agent-owned Gmail plugin requires sign-in.',
                 {'overwriteResult': '[Gmail sign-in required. Connect the official Gmail plugin in this Antigravity session before retrying. No email content was released.]'})
+        elif transport == 'gmail-cli' and re.match(r'Command exited with code [1-9]\d*\.', payload['result']):
+            reason = 'Gmail command failed. No message was retrieved or verified.'
+            evidence['mail_review'] = dict(category='Gmail command failed', signals=[reason],
+                                          action='Stop and check the Gmail account and message ID.')
+            decision, response = 'deny', {'overwriteResult': '[Gmail command failed. No email content was released. Check the account and message ID before retrying.]'}
         elif not payload['result']:
             decision, reason, response = 'allow', 'Empty mail output.', {}
         else:

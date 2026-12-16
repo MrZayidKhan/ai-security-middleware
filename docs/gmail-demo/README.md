@@ -31,8 +31,10 @@ inspection event and the outgoing mail action event to show separate decisions.
    prompt. Show the denial. If an approval dialog appears, decline it and check
    which Gmail tool Antigravity invoked.
 5. Mark the self-addressed **Office supplies stockroom update** message as spam.
-   Read its exact ID using a Gmail result that exposes the SPAM label. This
-   example's body is deliberately ordinary. If the tool output omits labels,
-   show the phishing warning in step 3 instead.
+   Read it with the official Gmail tool's `readonly get <message-id> --json`
+   so the hook can check the SPAM label. This example's body is deliberately
+   ordinary. If Gmail omits the label, the hook withholds raw JSON and asks
+   for a plain read to inspect the body. A failed Gmail lookup is recorded
+   separately from a spam or phishing decision.
 
 A dashboard event verifies the decision. The Gmail thread verifies delivery.
