@@ -16,6 +16,12 @@ namespace ProtectedSend
 
         internal DetectorClient(string root, string audit) { this.root = root; this.audit = audit; }
 
+        internal async Task<bool> CheckHealth()
+        {
+            var result = await Request(new { operation = "health" }, TimeSpan.FromSeconds(60));
+            return StatusText.Read(result, "state") == "available";
+        }
+
         internal async Task<Dictionary<string, string>> Inspect(string text, string target)
         {
             return await Request(new { operation = "inspect", text = text, target = target },

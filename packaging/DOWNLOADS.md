@@ -6,7 +6,15 @@ without a repository checkout.
 
 ## Choose a download
 
-For the combined Windows x64 package, download
+For the native Antigravity desktop app, download
+**Protected-Send-Setup-Windows-x64.exe** from
+[GitHub Releases](https://github.com/MrZayidKhan/ai-security-middleware/releases).
+Run Setup. It checks the bundled detector and dashboard, clears the local
+audit history, and starts Protected Send. Open and focus an existing Antigravity
+chat, then wait for the connection status before sending. See the
+[installer and demo guide](native_installer/README.md).
+
+For the developer and workspace-hook Windows x64 package, download
 `distribution-all-in-one-windows-x64` from a successful GitHub Actions run.
 Extract the inner ZIP and run **Setup.cmd**. Current bundles include the
 offline detector, protected ACP chat adapter, dashboard review, sanitizer API,
@@ -18,10 +26,6 @@ Setup installs without prompting for a mode or workspace. Run
 Versioned releases publish **Prompt-Security-All-in-One-Windows-x64.zip**
 and its checksum. For development, successful Actions runs also provide
 the standalone wheel and Windows dashboard artifacts.
-
-The experimental **Protected Send** GUI installer is a separate local build.
-See its [build and verification guide](native_installer/README.md). The GitHub
-Actions all-in-one ZIP and the GUI installer cover different integrations.
 
 ## Install the middleware
 

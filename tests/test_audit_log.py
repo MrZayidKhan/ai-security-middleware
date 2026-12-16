@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from security_middleware.audit_log import AuditLog, initialize_audit_database
+from security_middleware.audit_log import AuditLog, initialize_audit_database, reset_audit_database
 
 
 def test_audit_log_stores_and_returns_event_metadata(tmp_path: Path) -> None:
@@ -32,3 +32,14 @@ def test_audit_operations_release_database_file_immediately(tmp_path):
     assert audit.recent()[0].decision == 'FORCE_ASK'
     database.unlink()  # Windows rejects this if a SQLite handle is still open.
     assert not database.exists()
+
+
+def test_reset_clears_events_and_restarts_counter(tmp_path):
+    database = tmp_path / 'events.db'
+    reset_audit_database(database)
+    audit = AuditLog(database)
+    audit.record('inspection', 'first demo', {})
+    audit.record('inspection', 'second demo', {})
+    reset_audit_database(database)
+    assert audit.recent() == []
+    assert audit.record('inspection', 'clean demo', {}).event_id == 1

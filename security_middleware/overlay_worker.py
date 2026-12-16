@@ -63,7 +63,12 @@ def main():
         if len(frame) > MAX_FRAME_BYTES:
             return 1
         try:
-            result = reply(service, json.loads(frame), AuditLog(args.audit_db))
+            request = json.loads(frame)
+            if request == {"operation": "health"}:
+                probe = detector.detect("Summarize the meeting schedule.")
+                result = {"state": "available" if probe.risk == "benign" else "error"}
+            else:
+                result = reply(service, request, AuditLog(args.audit_db))
         except Exception:
             result = {"state": "error", "reason": "Local inspection failed. Nothing was sent."}
         print(json.dumps(result), flush=True)

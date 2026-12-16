@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import json
 import sqlite3
 from contextlib import closing
@@ -38,6 +39,14 @@ def initialize_audit_database(database_path: Path) -> None:
             )
             """
         )
+
+
+def reset_audit_database(database_path: Path) -> None:
+    """Clear the dashboard history using SQLite's own locking and journaling."""
+    initialize_audit_database(database_path)
+    with closing(sqlite3.connect(database_path)) as connection, connection:
+        connection.execute("DELETE FROM security_events")
+        connection.execute("DELETE FROM sqlite_sequence WHERE name = 'security_events'")
 
 
 class AuditLog:
@@ -106,3 +115,9 @@ class AuditLog:
             )
             for row in rows
         ]
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Reset the Protected Send event history.")
+    parser.add_argument("--reset", required=True, type=Path)
+    reset_audit_database(parser.parse_args().reset)

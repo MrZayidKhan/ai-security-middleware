@@ -42,7 +42,8 @@ namespace ProtectedSend
                                  && !AntigravityTransport.EditorTextMatches(null, "one")
                                  && NativeSendMonitor.SelfTest() ? 0 : 1);
             }
-            if (args.Length > 0 && !(args.Length == 1 && (args[0] == "--native")))
+            bool enableOnStart = args.Length == 1 && args[0] == "--enable";
+            if (args.Length > 0 && !enableOnStart && !(args.Length == 1 && args[0] == "--native"))
                 Environment.Exit(2);
             using (var singleton = new Mutex(false, "Local\\PromptSecurityProtectedSend"))
             {
@@ -52,7 +53,7 @@ namespace ProtectedSend
                     var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
                     var controller = new ProtectionController(app);
                     app.Exit += delegate { controller.Dispose(); };
-                    controller.Start();
+                    controller.Start(enableOnStart);
                     app.Run();
                 }
                 finally { singleton.ReleaseMutex(); }
@@ -93,6 +94,8 @@ namespace ProtectedSend
         private readonly string audit;
         private bool locating;
         private bool busy;
+        private bool checking;
+        private string detectorStatus = "Local detector awaiting check.";
         private volatile bool paused = true;
         private volatile bool disposed;
         private volatile int nativeRevision;
@@ -111,7 +114,7 @@ namespace ProtectedSend
             timer.Tick += async delegate { await Follow(); };
         }
 
-        internal void Start()
+        internal void Start(bool enableOnStart)
         {
             var icon = CreateTrayIcon();
             var tray = new System.Windows.Forms.NotifyIcon {
@@ -129,6 +132,7 @@ namespace ProtectedSend
             app.Exit += delegate { tray.Dispose(); menu.Dispose(); icon.Dispose(); };
             timer.Start();
             ShowStatus();
+            if (enableOnStart) SetPaused(false);
         }
 
         private static System.Drawing.Icon CreateTrayIcon()
@@ -189,6 +193,12 @@ namespace ProtectedSend
                 statusWindow = null; attachmentStatus = null; modeInstructions = null;
                 if (!disposed && !app.Dispatcher.HasShutdownStarted) app.Shutdown();
             };
+            statusWindow.PreviewKeyDown += async delegate(object sender, KeyEventArgs args) {
+                if (args.Key == Key.R && Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift)) {
+                    args.Handled = true;
+                    await ResetHistory();
+                }
+            };
             statusWindow.Show();
         }
 
@@ -200,19 +210,54 @@ namespace ProtectedSend
             panel.Children.Add(button);
         }
 
-        private void SetPaused(bool value)
+        private async void SetPaused(bool value)
         {
-            paused = value;
-            if (paused)
+            if (value)
             {
+                paused = true;
                 nativeRevision++;
                 StopNativeMonitor();
             }
-            else
+            else if (paused && !checking && !busy)
             {
-                StartNativeMonitor();
+                checking = true;
+                int revision = nativeRevision;
+                detectorStatus = "Checking the local detector…";
+                UpdateStatus();
+                try
+                {
+                    bool healthy = await detector.CheckHealth();
+                    if (disposed || revision != nativeRevision) return;
+                    detectorStatus = healthy ? "Offline detector check passed." : "Offline detector check failed.";
+                    if (healthy) { paused = false; StartNativeMonitor(); }
+                }
+                catch (Exception) { detectorStatus = "Local detector unavailable. Reopen Protected Send or reinstall."; }
+                finally { checking = false; if (!disposed) UpdateStatus(); }
             }
             UpdateStatus();
+        }
+
+        private async Task ResetHistory()
+        {
+            if (busy || checking || disposed) return;
+            if (MessageBox.Show(statusWindow, "Clear all local security events?", "Reset demo history",
+                MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+            try
+            {
+                checking = true;
+                using (var process = Process.Start(new ProcessStartInfo {
+                    FileName = Path.Combine(root, "runtime", "python.exe"),
+                    Arguments = "-I -m security_middleware.audit_log --reset \"" + audit + "\"",
+                    WorkingDirectory = root, UseShellExecute = false, CreateNoWindow = true,
+                }))
+                {
+                    await Task.Run(() => process.WaitForExit());
+                    if (process.ExitCode != 0) throw new IOException("Database reset did not complete.");
+                }
+                Notify("History cleared", "Refresh Security Dashboard to see the empty history.");
+            }
+            catch (Exception) { Notify("History could not be cleared", "Close Security Dashboard and try again."); }
+            finally { checking = false; }
         }
 
         private void StartNativeMonitor()
@@ -243,7 +288,7 @@ namespace ProtectedSend
 
         private async void GuardNativeSend(NativeSendIntent intent)
         {
-            if (busy || paused || disposed || nativeMonitor == null) return;
+            if (busy || checking || paused || disposed || nativeMonitor == null) return;
             var active = nativeMonitor;
             var revision = nativeRevision;
             Func<bool> cancelled = () => disposed || paused || nativeRevision != revision;
@@ -297,6 +342,7 @@ namespace ProtectedSend
         private void UpdateStatus()
         {
             if (attachmentStatus == null) return;
+            if (modeInstructions != null) modeInstructions.Text = detectorStatus;
             attachmentStatus.Text = paused ? "Protection stopped" :
                 nativeReady ? (nativeKeyboard ? "Connected � Enter and Send protected" : "Connected � Send protected") : connection;
         }
